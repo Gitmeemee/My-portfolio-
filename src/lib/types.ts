@@ -1,0 +1,29 @@
+export const categories = ['AI Video Production', 'Commercial Advertising', 'Cinematic Films', 'Brand Storytelling', 'Video Editing', 'Documentaries'] as const;
+export type Category = typeof categories[number];
+export type Media = {
+  kind: 'upload' | 'youtube' | 'vimeo';
+  url: string;
+  publicId?: string;
+  resourceType?: 'video' | 'image' | 'raw';
+  format?: string;
+  deliveryType?: 'authenticated';
+};
+export type Project = {
+  id: string; title: string; slug: string; description: string; category: Category;
+  tools: string[]; date: string; client: string; credits: string;
+  video: Media | null; thumbnail: Media | null;
+  published: boolean; featured: boolean; order: number; createdAt: string; updatedAt: string;
+};
+export type Profile = {
+  name: string; title: string; headline: string; intro: string; about: string;
+  location: string; email: string; whatsapp: string; linkedin: string;
+  availability: string; available: boolean; photo: Media | null; cv: Media | null;
+  experience: { organisation: string; period: string; description: string }[];
+  education: { qualification: string; institution: string; year: string }[];
+  skills: string[]; tools: { group: string; items: string[] }[];
+  showreelProjectId: string | null;
+};
+export type Activity = { id: string; message: string; at: string };
+export type PortfolioData = { profile: Profile; projects: Project[]; activity: Activity[] };
+export type PublicData = { profile: Profile; projects: Project[] };
+export type AdminStatus = { authenticated: boolean; configured: boolean; mode: 'local' | 'firebase' | 'unconfigured'; cloudinary: boolean; firebase?: { apiKey: string; authDomain: string; projectId: string; appId: string } };

@@ -1,0 +1,125 @@
+# Utibe Paul — Creative Portfolio
+
+A professional blue, white and black portfolio for Utibe Paul, AI Creative Producer & Filmmaker. The public website presents published work. A separate private dashboard at `/admin` manages projects, profile information, the showreel and downloadable CV.
+
+This source is prepared for Next.js on Vercel, with Firebase Authentication, server-side Firestore access and Cloudinary media hosting. Deployment and production service configuration must be completed before there is a permanent public recruiter link. The preferred address is `utibepaul.vercel.app`, subject to availability.
+
+## Run on this laptop
+
+On Windows, you can double-click **Start Portfolio.cmd** in this folder. Keep its window open, then visit `http://127.0.0.1:3000`. The dashboard is at `http://127.0.0.1:3000/admin`.
+
+Use a supported Node.js release, version 20.9 or later, and npm. Open a terminal in this folder, then run:
+
+```sh
+npm install
+npm run setup:local
+npm run dev
+```
+
+Open the local address printed by Next.js. The development server binds to `127.0.0.1`.
+
+Visit `/admin` to create your local owner password on first use. Use at least 12 characters. There is no default password. Subsequent visits require that password.
+
+Local mode is explicitly enabled with `PORTFOLIO_LOCAL_MODE=true`. Its account, project records and uploaded files live in the ignored `.local/` folder. They stay on this computer and do not automatically transfer to Firebase or Cloudinary. Back up that folder if you start adding real work locally. Local mode is disabled on Vercel; it is for development and local review.
+
+## Managing your portfolio
+
+The private dashboard lets the owner:
+
+- Create and edit projects, save drafts, publish or unpublish work.
+- Upload MP4 videos, thumbnails, a profile photo and a PDF CV.
+- Use YouTube or Vimeo links instead of uploading a video.
+- Categorise projects, add descriptions and credits, choose featured work and change display order.
+- Select a published project as the homepage showreel.
+- Update the profile, experience, qualifications, skills, tools and contact information.
+
+Published changes are read dynamically by the public website, so adding a project does not require a new deployment or change the portfolio URL. An empty project cannot be published.
+
+This version supports up to 150 projects. Online profile, project metadata and recent activity are kept below 750 KB in the Firestore document; videos and images are stored separately. A larger catalogue can move to per-project database documents without changing the public portfolio URL.
+
+The initial data contains two unpublished drafts: **AI Personal Introduction** and **Dog Video — AI Creative Showcase**. No video, portrait or CV is invented or included. The public site shows these assets only after the owner supplies and publishes them. Existing experience and educational details come from the supplied brief; no employment titles, client names, testimonials or performance figures are fabricated.
+
+Removing a project removes it from the portfolio. Uploaded assets that are no longer referenced remain in storage until the owner removes them through the relevant service. The application does not automatically delete stored media.
+
+## Public access and private administration
+
+The public portfolio link gives visitors viewing access. It does not grant administrative privileges. There is no public registration page.
+
+Production administration uses Firebase email/password sign-in followed by a server-verified session. Only exact Firebase user IDs listed in `ADMIN_UIDS` are authorised. Server endpoints check ownership before reading drafts or accepting changes. Admin pages are excluded from indexing, and client Firestore access is denied by `firestore.rules`.
+
+Keep `.env.local`, service-account credentials, private keys, the Cloudinary secret and `.local/` out of source control. The supplied `.gitignore` excludes them. Do not put secret values in variables beginning with `NEXT_PUBLIC_`.
+
+When production integrations are missing, administration remains locked. The public website can still display the supplied profile and an honest empty portfolio; this does not mean cloud storage, uploads or deployment have been configured.
+
+## Configure Firebase for production
+
+1. Create or select the Firebase project you want to use.
+2. Register a web app and copy its public web configuration into the matching entries in `.env.example` or the Vercel environment settings.
+3. Enable the **Email/Password** sign-in provider in Firebase Authentication.
+4. Create the owner account manually in the Firebase console. Copy its UID into `ADMIN_UIDS`. Multiple authorised UIDs can be comma-separated; leave out everyone else.
+5. Create a Firestore database. Deploy the supplied `firestore.rules`, which deny direct browser reads and writes. The application accesses data through its authorised server endpoints.
+6. Set the server-only `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` values using the selected service account. Preserve the private key’s line breaks; escaped `\n` sequences are also accepted.
+7. Add the deployed domain to Firebase Authentication’s authorised domains and verify the owner can sign in on that domain.
+
+Firebase service accounts are privileged. Use an account scoped to this project, and keep its credentials in your deployment platform’s secret settings. Do not commit the downloaded JSON key.
+
+## Configure Cloudinary
+
+Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and the server-only `CLOUDINARY_API_SECRET` using your Cloudinary account.
+
+The browser uploads directly to Cloudinary with a signature issued by the authorised server. Large videos do not pass through Vercel’s upload request body. Uploaded assets use **authenticated delivery**, and the application’s media route checks whether a visitor is authorised to view the associated draft or published asset.
+
+The application limits video uploads to **100 MB**, images to **10 MB** and PDF CVs to **10 MB**. Cloudinary may apply additional account limits. Confirm that authenticated video, image and PDF delivery works on your selected plan before launch. Do not enable a paid plan or paid feature without reviewing the service’s current terms and costs.
+
+Video playback through the guarded media route can consume both Cloudinary delivery allowance and hosting bandwidth. Review expected video sizes and traffic against the current allowances before sharing the live site widely.
+
+YouTube and Vimeo links use those platforms’ access settings. Uploading a link to a draft here does not change the video’s visibility on its original platform.
+
+## Contact enquiries
+
+Clickable email, WhatsApp and LinkedIn links work using the owner’s configured profile.
+
+The form validates its fields and includes basic spam controls. To deliver enquiries through Resend, configure `RESEND_API_KEY` and `CONTACT_FROM_EMAIL`, using an authorised sender. Without email delivery configuration, the form provides a validated email-app fallback. It does not claim an email was delivered when it was not.
+
+## Deploy on Vercel
+
+1. Connect the project’s source repository to your Vercel account and select the Next.js framework.
+2. Add the production variables listed in `.env.example` to Vercel’s environment settings. Never enable `PORTFOLIO_LOCAL_MODE` for a public deployment.
+3. Set `NEXT_PUBLIC_SITE_URL` to the final HTTPS portfolio address. This supplies canonical metadata, sitemap URLs and sharing previews.
+4. Complete Firebase and Cloudinary configuration, then run the checks below.
+5. Deploy and select the preferred subdomain if it is available.
+6. Verify the public URL, owner sign-in, an actual upload and the published result from a separate signed-out browser.
+
+The permanent link is ready only after deployment succeeds and the public site has been verified. Changing content through the dashboard then preserves that URL. Account sign-in, credentials, domain availability and any billing choices require the account owner’s participation.
+
+## Development and validation
+
+```sh
+npm run check:config
+npm run typecheck
+npm test
+npm run build
+```
+
+Run `npm start` to serve a successful production build locally. See `DEVELOPMENT-CHECKLIST.md` for the remaining functional, privacy and launch checks. A command listed here is an instruction, not a claim that it has passed.
+
+The main source areas are:
+
+| Location | Purpose |
+| --- | --- |
+| `src/app/(public)/` | Home, About, Portfolio, Expertise and Contact pages |
+| `src/app/admin/` | Owner sign-in and dashboard |
+| `src/app/api/` | Session, project, upload, media and contact endpoints |
+| `src/components/public/` | Public navigation, video player, gallery and form |
+| `src/lib/` | Data models, validation, authentication and storage integrations |
+| `firestore.rules` | Denies direct client Firestore access |
+| `.env.example` | Configuration names, with no real credentials |
+| `.local/` | Ignored local development data and uploads |
+
+## Reference documentation
+
+- [Next.js installation and system requirements](https://nextjs.org/docs/app/getting-started/installation)
+- [Firebase session cookies](https://firebase.google.com/docs/auth/admin/manage-cookies)
+- [Firestore security rules](https://firebase.google.com/docs/firestore/security/rules-conditions)
+- [Cloudinary upload signatures](https://cloudinary.com/documentation/authentication_signatures)
+- [Cloudinary media access controls](https://cloudinary.com/documentation/control_access_to_media)
