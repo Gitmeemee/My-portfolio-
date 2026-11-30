@@ -1,8 +1,8 @@
 import { HttpError } from './http';
-export const uploadLimits = { video: 100 * 1024 * 1024, thumbnail: 10 * 1024 * 1024, photo: 10 * 1024 * 1024, cv: 10 * 1024 * 1024 };
+export const uploadLimits = { video: 100 * 1024 * 1024, image: 10 * 1024 * 1024, thumbnail: 10 * 1024 * 1024, photo: 10 * 1024 * 1024, cv: 10 * 1024 * 1024 };
 export type Purpose = keyof typeof uploadLimits;
-export const formats = { video: ['mp4'], thumbnail: ['jpg','jpeg','png','webp'], photo: ['jpg','jpeg','png','webp'], cv: ['pdf'] };
-export const mimeTypes = { video: ['video/mp4'], thumbnail: ['image/jpeg','image/png','image/webp'], photo: ['image/jpeg','image/png','image/webp'], cv: ['application/pdf'] };
+export const formats = { video: ['mp4'], image: ['jpg','jpeg','png','webp'], thumbnail: ['jpg','jpeg','png','webp'], photo: ['jpg','jpeg','png','webp'], cv: ['pdf'] };
+export const mimeTypes = { video: ['video/mp4'], image: ['image/jpeg','image/png','image/webp'], thumbnail: ['image/jpeg','image/png','image/webp'], photo: ['image/jpeg','image/png','image/webp'], cv: ['application/pdf'] };
 export function validateFile(purpose: string, name: string, size: number, mime: string): Purpose {
   if (!Object.hasOwn(uploadLimits, purpose)) throw new HttpError(400, 'Choose a valid upload type.');
   const kind = purpose as Purpose;

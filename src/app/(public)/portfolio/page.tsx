@@ -1,7 +1,12 @@
 import { getPublicData } from '@/lib/repository';
 import { ProjectGallery } from '@/components/public/ProjectGallery';
-export const metadata = { title: 'Portfolio | Utibe Paul' };
+import { getSiteContent } from '@/lib/site-content';
+export async function generateMetadata() {
+  const { profile } = await getPublicData();
+  return { title: `Portfolio | ${profile.name}` };
+}
 export default async function PortfolioPage() {
-  const { projects } = await getPublicData();
-  return <main id="main-content"><section className="public-shell page-intro"><p className="eyebrow">The portfolio</p><h1>Stories made visual.</h1><p className="page-deck">AI video, commercial storytelling and cinematic work.<br/>Explore the projects, the process and the final picture.</p></section><section className="public-shell portfolio-content"><ProjectGallery projects={projects}/></section></main>;
+  const { profile, projects } = await getPublicData();
+  const { portfolio } = getSiteContent(profile);
+  return <main id="main-content"><section className="public-shell page-intro"><p className="eyebrow">{portfolio.eyebrow}</p><h1>{portfolio.heading}</h1><p className="page-deck">{portfolio.description}</p></section><section className="public-shell portfolio-content"><ProjectGallery projects={projects} content={portfolio} name={profile.name}/></section></main>;
 }

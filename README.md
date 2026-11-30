@@ -2,13 +2,13 @@
 
 A professional blue, white and black portfolio for Utibe Paul, AI Creative Producer & Filmmaker. The public website presents published work. A separate private dashboard at `/admin` manages projects, profile information, the showreel and downloadable CV.
 
-This source is prepared for Next.js on Vercel, with Firebase Authentication, server-side Firestore access and Cloudinary media hosting. Deployment and production service configuration must be completed before there is a permanent public recruiter link. The preferred address is `utibepaul.vercel.app`, subject to availability.
+This source uses Next.js on Vercel, Firebase Authentication, server-side Firestore access and Cloudinary media hosting. The production address is `https://utibepaul.vercel.app`. The dashboard is at `/admin`; its private Firebase and media connections must be configured before online owner uploads are available.
 
 ## Run on this laptop
 
 On Windows, you can double-click **Start Portfolio.cmd** in this folder. Keep its window open, then visit `http://127.0.0.1:3000`. The dashboard is at `http://127.0.0.1:3000/admin`.
 
-Use a supported Node.js release, version 20.9 or later, and npm. Open a terminal in this folder, then run:
+Use Node.js 24.x and npm. This project's VS Code setting opens new terminals in Command Prompt. In PowerShell, use `npm.cmd` instead of `npm` if Windows blocks `npm.ps1`. Open a terminal in this folder, then run:
 
 ```sh
 npm install
@@ -27,11 +27,12 @@ Local mode is explicitly enabled with `PORTFOLIO_LOCAL_MODE=true`. Its account, 
 The private dashboard lets the owner:
 
 - Create and edit projects, save drafts, publish or unpublish work.
-- Upload MP4 videos, thumbnails, a profile photo and a PDF CV.
+- Upload MP4 videos or JPG, PNG and WebP artwork as projects, plus optional covers, a profile photo and a PDF CV.
 - Use YouTube or Vimeo links instead of uploading a video.
 - Categorise projects, add descriptions and credits, choose featured work and change display order.
-- Select a published project as the homepage showreel.
+- Select a published video as the homepage showreel. Image projects do not become showreels.
 - Update the profile, experience, qualifications, skills, tools and contact information.
+- Correct page headings, introductions, service descriptions, homepage artwork text and footer copy through the **Site text** tab.
 
 Published changes are read dynamically by the public website, so adding a project does not require a new deployment or change the portfolio URL. An empty project cannot be published.
 
@@ -45,7 +46,7 @@ Removing a project removes it from the portfolio. Uploaded assets that are no lo
 
 The public portfolio link gives visitors viewing access. It does not grant administrative privileges. There is no public registration page.
 
-Production administration uses Firebase email/password sign-in followed by a server-verified session. Only exact Firebase user IDs listed in `ADMIN_UIDS` are authorised. Server endpoints check ownership before reading drafts or accepting changes. Admin pages are excluded from indexing, and client Firestore access is denied by `firestore.rules`.
+Production administration offers Google or email/password sign-in followed by a server-verified session. Only exact Firebase user IDs listed in `ADMIN_UIDS` are authorised. Signing in with any other account does not grant editing rights. Server endpoints check ownership before reading drafts or accepting changes. Admin pages are excluded from indexing, and client Firestore access is denied by `firestore.rules`.
 
 Keep `.env.local`, service-account credentials, private keys, the Cloudinary secret and `.local/` out of source control. The supplied `.gitignore` excludes them. Do not put secret values in variables beginning with `NEXT_PUBLIC_`.
 
@@ -53,15 +54,25 @@ When production integrations are missing, administration remains locked. The pub
 
 ## Configure Firebase for production
 
-1. Create or select the Firebase project you want to use.
-2. Register a web app and copy its public web configuration into the matching entries in `.env.example` or the Vercel environment settings.
-3. Enable the **Email/Password** sign-in provider in Firebase Authentication.
-4. Create the owner account manually in the Firebase console. Copy its UID into `ADMIN_UIDS`. Multiple authorised UIDs can be comma-separated; leave out everyone else.
+1. Use the supplied project, **utibe-paul-portfolio**. Its public browser settings are already included in `.env.example`, and `.firebaserc` selects the project for Firebase CLI.
+2. Add the public settings to `.env.local` and Vercel. `npm.cmd run connect:firebase -- --public-only` copies the supplied browser settings into the ignored local environment file while preserving existing values. Public browser settings alone do not unlock administration.
+3. Enable **Google** and/or **Email/Password** in Firebase Authentication. The application has no public registration screen.
+4. Create the owner account manually in the Firebase console and copy its UID into `ADMIN_UIDS`. For this portfolio, keep only the owner's exact UID in that setting.
 5. Create a Firestore database. Deploy the supplied `firestore.rules`, which deny direct browser reads and writes. The application accesses data through its authorised server endpoints.
 6. Set the server-only `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` values using the selected service account. Preserve the private key’s line breaks; escaped `\n` sequences are also accepted.
 7. Add the deployed domain to Firebase Authentication’s authorised domains and verify the owner can sign in on that domain.
 
 Firebase service accounts are privileged. Use an account scoped to this project, and keep its credentials in your deployment platform’s secret settings. Do not commit the downloaded JSON key.
+
+If you have downloaded a service-account JSON file, you can run:
+
+```powershell
+npm.cmd run connect:firebase -- "C:\path\to\service-account.json" meemeepaulo@gmail.com
+```
+
+This verifies the file's project and RSA key, checks Firestore access, finds or creates a passwordless owner record, and saves the exact owner UID and private server settings to `.env.local`. It prints no credentials, starts no build, and grants no additional administrator accounts. Google sign-in must be enabled for a passwordless owner record. Existing owner allowlists that do not match are left unchanged. Files and records in `.local/` are preserved; they are not automatically migrated into cloud storage.
+
+Add `utibepaul.vercel.app`, `localhost` and `127.0.0.1` to Firebase Authentication's authorised domains. Domain entries contain no protocol, port or path. Deploy the supplied rules with `npx.cmd -y firebase-tools@latest deploy --only firestore:rules --project utibe-paul-portfolio` after signing Firebase CLI in. Set secrets in Vercel before the next production deployment; changing `.env.local` affects this laptop only.
 
 ## Configure Cloudinary
 

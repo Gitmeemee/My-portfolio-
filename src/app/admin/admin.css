@@ -54,6 +54,10 @@
 .admin-login-card h1 { font-size: 2.4rem; line-height: 1.1; }
 .admin-login-intro { color: var(--a-muted); margin-top: 19px !important; margin-bottom: 30px !important; }
 .admin-login-card .admin-field { margin-bottom: 20px; }
+.admin-google-signin { margin-bottom: 21px; }
+.admin-google-signin > p { margin-top: 21px; display: flex; align-items: center; gap: 12px; color: var(--a-muted); font-size: .8125rem; }
+.admin-google-signin > p::before, .admin-google-signin > p::after { content: ''; height: 1px; background: var(--a-border); flex: 1; }
+.admin-google-mark { font-size: 1.125rem; font-weight: 700; line-height: 1; color: var(--a-blue); }
 .admin-login-footer { border-top: 1px solid var(--a-border); padding-top: 22px; margin-top: 28px !important; font-size: .8125rem; color: var(--a-muted); }
 .admin-local-note { color: var(--a-muted); margin-top: 16px !important; font-size: .75rem; }
 .admin-back-link { margin-top: 28px; color: var(--a-muted) !important; font-size: .875rem; }
@@ -144,6 +148,9 @@
 .admin-source-options { display: flex; margin: 20px 0 24px; border-bottom: 1px solid var(--a-border); gap: 24px; }
 .admin-source-options button { padding: 0 0 12px; background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--a-muted); font-weight: 500; font-size: .875rem; }
 .admin-source-options button.is-active { color: var(--a-blue); border-bottom-color: var(--a-blue); }
+.admin-source-options-secondary { border-bottom: 0; margin-top: 0; gap: 12px; }
+.admin-source-options-secondary button { border: 1px solid var(--a-border); border-radius: 4px; padding: 8px 12px; }
+.admin-source-options-secondary button.is-active { border-color: #b8c9f5; background: #f1f5ff; }
 .admin-upload-field { min-width: 0; }
 .admin-upload-field > .admin-field-label { margin-bottom: 12px; }
 .admin-upload-preview { margin: 13px 0 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
@@ -206,7 +213,8 @@
   .admin-login-card h1 { font-size: 2.1rem; }
   .admin-sidebar { padding: 20px 18px 0; }
   .admin-sidebar nav { gap: 2px; }
-  .admin-sidebar nav button { padding: 13px 9px; gap: 7px; font-size: .8125rem; }
+  .admin-sidebar nav { overflow-x: auto; }
+  .admin-sidebar nav button { padding: 13px 9px; gap: 7px; font-size: .8125rem; white-space: nowrap; }
   .admin-sidebar nav svg { width: 17px; height: 17px; }
   .admin-nav-count { display: none; }
   .admin-topbar { padding: 15px 18px; gap: 15px; }

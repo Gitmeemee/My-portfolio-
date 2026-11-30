@@ -16,11 +16,11 @@ export async function adminRequest<T>(url: string, options?: RequestInit): Promi
   return body as T;
 }
 
-export type UploadPurpose = 'video' | 'thumbnail' | 'photo' | 'cv';
+export type UploadPurpose = 'video' | 'image' | 'thumbnail' | 'photo' | 'cv';
 
 export function validateFile(file: File, purpose: UploadPurpose): void {
   const types: Record<UploadPurpose, string[]> = {
-    video: ['video/mp4'], thumbnail: ['image/jpeg', 'image/png', 'image/webp'],
+    video: ['video/mp4'], image: ['image/jpeg', 'image/png', 'image/webp'], thumbnail: ['image/jpeg', 'image/png', 'image/webp'],
     photo: ['image/jpeg', 'image/png', 'image/webp'], cv: ['application/pdf'],
   };
   const maximum = (purpose === 'video' ? 100 : 10) * 1024 * 1024;

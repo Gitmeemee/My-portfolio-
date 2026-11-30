@@ -7,3 +7,5 @@ node_modules/
 .vercel/
 coverage/
 public/uploads/
+*firebase-adminsdk*.json
+*service-account*.json

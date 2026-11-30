@@ -4,7 +4,8 @@ export class HttpError extends Error {
 }
 export function sameOrigin(request: Request) {
   const origin = request.headers.get('origin');
-  const expected = process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL).origin : new URL(request.url).origin;
+  const localRequest = !process.env.VERCEL && !process.env.CF_PAGES && isLoopback(request);
+  const expected = !localRequest && process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL).origin : new URL(request.url).origin;
   if (!origin || origin !== expected) throw new HttpError(403, 'This request could not be verified. Refresh the page and try again.');
   if (request.headers.get('sec-fetch-site') === 'cross-site') throw new HttpError(403, 'Cross-site requests are not allowed.');
 }

@@ -1,4 +1,5 @@
-export const categories = ['AI Video Production', 'Commercial Advertising', 'Cinematic Films', 'Brand Storytelling', 'Video Editing', 'Documentaries'] as const;
+import type { SiteContent } from './site-content';
+export const categories = ['AI Video Production', 'Commercial Advertising', 'Cinematic Films', 'Brand Storytelling', 'Video Editing', 'Documentaries', 'Images & Design'] as const;
 export type Category = typeof categories[number];
 export type Media = {
   kind: 'upload' | 'youtube' | 'vimeo';
@@ -11,7 +12,7 @@ export type Media = {
 export type Project = {
   id: string; title: string; slug: string; description: string; category: Category;
   tools: string[]; date: string; client: string; credits: string;
-  video: Media | null; thumbnail: Media | null;
+  video: Media | null; image: Media | null; thumbnail: Media | null;
   published: boolean; featured: boolean; order: number; createdAt: string; updatedAt: string;
 };
 export type Profile = {
@@ -22,6 +23,7 @@ export type Profile = {
   education: { qualification: string; institution: string; year: string }[];
   skills: string[]; tools: { group: string; items: string[] }[];
   showreelProjectId: string | null;
+  siteContent?: SiteContent;
 };
 export type Activity = { id: string; message: string; at: string };
 export type PortfolioData = { profile: Profile; projects: Project[]; activity: Activity[] };

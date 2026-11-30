@@ -5,6 +5,7 @@ import { checkMagic, uploadLimits, validateFile } from '../src/lib/uploads';
 test('uploads accept supported MP4, image and PDF files within their limits', () => {
   assert.equal(validateFile('video', 'reel.MP4', uploadLimits.video, 'video/mp4'), 'video');
   assert.equal(validateFile('thumbnail', 'still.png', 100, 'image/png'), 'thumbnail');
+  assert.equal(validateFile('image', 'artwork.JPG', uploadLimits.image, 'image/jpeg'), 'image');
   assert.equal(validateFile('photo', 'portrait.webp', 100, 'image/webp'), 'photo');
   assert.equal(validateFile('cv', 'Utibe-Paul.pdf', 100, 'application/pdf'), 'cv');
 });
@@ -31,7 +32,7 @@ test('uploads require an allowed purpose, extension and MIME type together', () 
 
 test('file signatures reject HTML disguised as a supported upload', () => {
   const html = Buffer.from('<html><script>alert(1)</script></html>');
-  for (const purpose of ['video', 'thumbnail', 'photo', 'cv'] as const) {
+  for (const purpose of ['video', 'image', 'thumbnail', 'photo', 'cv'] as const) {
     assert.throws(() => checkMagic(purpose, html));
     assert.throws(() => checkMagic(purpose, Buffer.alloc(0)));
   }

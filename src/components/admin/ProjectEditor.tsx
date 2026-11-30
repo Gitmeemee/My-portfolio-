@@ -20,6 +20,7 @@ function linkedVideo(url: string): Media {
 
 export default function ProjectEditor({ project, isNew, cloudinary, onSave, onCancel }: { project: Project; isNew: boolean; cloudinary: boolean; onSave: (project: Project) => Promise<void>; onCancel: () => void }) {
   const [draft, setDraft] = useState<Project>(structuredClone(project));
+  const [mediaType, setMediaType] = useState<'video' | 'image'>(project.image && !project.video ? 'image' : 'video');
   const [source, setSource] = useState<'upload' | 'link'>(project.video && project.video.kind !== 'upload' ? 'link' : 'upload');
   const [link, setLink] = useState(project.video && project.video.kind !== 'upload' ? project.video.url : '');
   const [tools, setTools] = useState(project.tools.join(', '));
@@ -59,11 +60,12 @@ export default function ProjectEditor({ project, isNew, cloudinary, onSave, onCa
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const published = submitter?.value === 'publish';
     try {
-      const video = source === 'link' ? link.trim() ? linkedVideo(link.trim()) : null : draft.video?.kind === 'upload' ? draft.video : null;
-      if (published && !video) throw new Error('Add a playable video before publishing this project.');
+      const video = mediaType === 'video' ? source === 'link' ? link.trim() ? linkedVideo(link.trim()) : null : draft.video?.kind === 'upload' ? draft.video : null : null;
+      const image = mediaType === 'image' ? draft.image : null;
+      if (published && !video && !image) throw new Error('Add a video or image before publishing this project.');
       if (!draft.title.trim()) throw new Error('Enter a project title.');
       setBusy(true);
-      await onSave({ ...draft, title: draft.title.trim(), video, tools: tools.split(',').map(tool => tool.trim()).filter(Boolean), published });
+      await onSave({ ...draft, title: draft.title.trim(), video, image, tools: tools.split(',').map(tool => tool.trim()).filter(Boolean), published });
     } catch (e) { setError(e instanceof Error ? e.message : 'This project could not be saved.'); }
     finally { setBusy(false); }
   }
@@ -81,19 +83,26 @@ export default function ProjectEditor({ project, isNew, cloudinary, onSave, onCa
           <Field label="Project credits (optional)"><input value={draft.credits} onChange={event => update('credits', event.target.value)} maxLength={2000} /></Field>
         </div>
         <div className="admin-form-section">
-          <h3>Video</h3><p className="admin-section-description">Upload the finished video or add a link to an existing YouTube or Vimeo video.</p>
-          <div className="admin-source-options" role="group" aria-label="Video source">
+          <h3>Project work</h3><p className="admin-section-description">Choose the type of work to display. Each project can feature a video or an image.</p>
+          <div className="admin-source-options" role="group" aria-label="Project media type">
+            <button type="button" className={mediaType === 'video' ? 'is-active' : ''} aria-pressed={mediaType === 'video'} onClick={() => setMediaType('video')} disabled={uploads > 0}>Video</button>
+            <button type="button" className={mediaType === 'image' ? 'is-active' : ''} aria-pressed={mediaType === 'image'} onClick={() => { setMediaType('image'); if (!draft.video && draft.category === 'AI Video Production') update('category', 'Images & Design'); }} disabled={uploads > 0}>Image</button>
+          </div>
+          {mediaType === 'video' ? <>
+          <div className="admin-source-options admin-source-options-secondary" role="group" aria-label="Video source">
             <button type="button" className={source === 'upload' ? 'is-active' : ''} aria-pressed={source === 'upload'} onClick={() => setSource('upload')} disabled={uploads > 0}>Upload MP4</button>
             <button type="button" className={source === 'link' ? 'is-active' : ''} aria-pressed={source === 'link'} onClick={() => setSource('link')} disabled={uploads > 0}>YouTube or Vimeo</button>
           </div>
           {source === 'upload' ? <UploadField label="Project video" purpose="video" value={draft.video?.kind === 'upload' ? draft.video : null} onChange={media => update('video', media)} cloudinary={cloudinary} onBusyChange={uploadBusy} disabled={thumbnailBusy} /> : <Field label="Video URL"><input type="url" value={link} onChange={event => setLink(event.target.value)} maxLength={2000} placeholder="https://www.youtube.com/watch?v=…" /></Field>}
+          </> : <UploadField label="Project image" purpose="image" value={draft.image} onChange={media => update('image', media)} cloudinary={cloudinary} onBusyChange={uploadBusy} />}
         </div>
         <div className="admin-form-section">
           <h3>Presentation</h3>
           <div className="admin-form-grid">
             <div>
-              <UploadField label="Project thumbnail (optional)" purpose="thumbnail" value={draft.thumbnail} onChange={media => update('thumbnail', media)} cloudinary={cloudinary} onBusyChange={uploadBusy} disabled={thumbnailBusy} />
-              {source === 'upload' && draft.video?.kind === 'upload' && <div className="admin-thumbnail-generation">
+              <UploadField label={mediaType === 'image' ? 'Cover image (optional)' : 'Project thumbnail (optional)'} purpose="thumbnail" value={draft.thumbnail} onChange={media => update('thumbnail', media)} cloudinary={cloudinary} onBusyChange={uploadBusy} disabled={thumbnailBusy} />
+              {mediaType === 'image' && <p className="admin-hint">Your project image is used as its cover unless you upload a separate one.</p>}
+              {mediaType === 'video' && source === 'upload' && draft.video?.kind === 'upload' && <div className="admin-thumbnail-generation">
                 <button type="button" className="admin-button admin-button-secondary" onClick={() => void generateThumbnail()} disabled={thumbnailBusy || uploads > 0}>
                   {thumbnailBusy ? <LoaderCircle size={16} className="admin-spin" /> : <ImagePlus size={16} />}
                   {thumbnailBusy ? thumbnailStage === 'frame' ? 'Creating a video frame…' : `Uploading thumbnail ${thumbnailProgress}%` : 'Create thumbnail from video'}

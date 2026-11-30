@@ -28,7 +28,7 @@ export function initialData(): PortfolioData {
     projects: ['AI Personal Introduction', 'Dog Video — AI Creative Showcase'].map((title, order) => ({
       id: ['intro', 'dog-showcase'][order], title, slug: ['ai-personal-introduction', 'dog-video-ai-creative-showcase'][order],
       description: '', category: 'AI Video Production', tools: [], date: '', client: '', credits: '',
-      video: null, thumbnail: null, published: false, featured: false, order, createdAt: at, updatedAt: at
+      video: null, image: null, thumbnail: null, published: false, featured: false, order, createdAt: at, updatedAt: at
     })),
     activity: []
   };

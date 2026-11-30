@@ -9,10 +9,25 @@ test('a project may be saved as a draft before its video is uploaded', () => {
   assert.equal(projectSchema.parse(draft()).published, false);
 });
 
-test('publishing a project requires video media', () => {
+test('publishing a project requires a video or image', () => {
   const result = projectSchema.safeParse({ ...draft(), published: true });
   assert.equal(result.success, false);
   if (!result.success) assert.ok(result.error.issues.some(issue => issue.path[0] === 'video'));
+});
+
+test('image work can publish and legacy video drafts receive an empty image field', () => {
+  const image = { kind: 'upload', url: '/api/media/test-image', publicId: 'work-image', resourceType: 'image', format: 'png' };
+  assert.equal(projectSchema.parse({ ...draft(), category: 'Images & Design', image, published: true }).image?.resourceType, 'image');
+  const { image: _image, ...legacy } = draft();
+  assert.equal(projectSchema.parse(legacy).image, null);
+});
+
+test('projects reject mixed primary media and the wrong resource type', () => {
+  const image = { kind: 'upload', url: '/api/media/test-image', publicId: 'work-image', resourceType: 'image' };
+  const video = { kind: 'youtube', url: 'https://youtu.be/dQw4w9WgXcQ' };
+  assert.equal(projectSchema.safeParse({ ...draft(), image, video }).success, false);
+  assert.equal(projectSchema.safeParse({ ...draft(), image: video, published: true }).success, false);
+  assert.equal(projectSchema.safeParse({ ...draft(), video: image, published: true }).success, false);
 });
 
 test('published projects accept recognised video services', () => {

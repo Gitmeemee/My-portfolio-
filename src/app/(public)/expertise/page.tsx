@@ -1,11 +1,15 @@
 import { getPublicData } from '@/lib/repository';
-export const metadata = { title: 'Expertise | Utibe Paul' };
+import { getSiteContent } from '@/lib/site-content';
+export async function generateMetadata() {
+  const { profile } = await getPublicData();
+  return { title: `Expertise | ${profile.name}` };
+}
 export default async function ExpertisePage() {
   const { profile } = await getPublicData();
-  return <main id="main-content"><section className="public-shell page-intro"><p className="eyebrow">Creative expertise</p><h1>A complete creative process.</h1><p className="page-deck">From the brief and the script to visual production and the final edit. A practical, adaptable approach to bringing ideas to screen.</p></section><section className="public-shell expertise-services service-list">{[
-    ['Concept & story development', 'Creative concepts, scripts and visual plans built around the message, audience and production brief.'],
-    ['AI video & cinematic production', 'Realistic AI video generation with attention to character consistency, framing and visual continuity.'],
-    ['Commercial & brand content', 'Visual storytelling for advertisements, brand films and digital campaigns.'],
-    ['Editing & post-production', 'Shaping the footage, pace, sound and final sequence into a coherent finished piece.']
-  ].map(([title,description]) => <div className="service-row" key={title}><h2>{title}</h2><p>{description}</p></div>)}</section><section className="public-shell public-section skill-section"><div><p className="eyebrow">Capabilities</p><h2>The craft behind the work.</h2></div><ul className="skills-list">{profile.skills.map(skill => <li key={skill}>{skill}</li>)}</ul></section><section className="public-shell public-section"><div className="section-heading"><div><p className="eyebrow">Technical toolkit</p><h2>The right tools for the brief.</h2></div><p className="section-aside">Adaptable to client-preferred tools and production requirements.</p></div><div className="tools-grid">{profile.tools.map(group => <div className="tool-group" key={group.group}><h3>{group.group}</h3><ul>{group.items.map(item => <li key={item}>{item}</li>)}</ul></div>)}</div></section></main>;
+  const { expertise } = getSiteContent(profile);
+  return <main id="main-content"><section className="public-shell page-intro"><p className="eyebrow">{expertise.eyebrow}</p><h1>{expertise.heading}</h1><p className="page-deck">{expertise.description}</p></section>
+    <section className="public-shell expertise-services service-list">{expertise.services.map((service,index) => <div className="service-row" key={index}><h2>{service.title}</h2><p>{service.description}</p></div>)}</section>
+    <section className="public-shell public-section skill-section"><div><p className="eyebrow">{expertise.skillsEyebrow}</p><h2>{expertise.skillsHeading}</h2></div><ul className="skills-list">{profile.skills.map((skill,index) => <li key={index}>{skill}</li>)}</ul></section>
+    <section className="public-shell public-section"><div className="section-heading"><div><p className="eyebrow">{expertise.toolsEyebrow}</p><h2>{expertise.toolsHeading}</h2></div><p className="section-aside">{expertise.toolsDescription}</p></div><div className="tools-grid">{profile.tools.map((group,index) => <div className="tool-group" key={index}><h3>{group.group}</h3><ul>{group.items.map((item,itemIndex) => <li key={itemIndex}>{item}</li>)}</ul></div>)}</div></section>
+  </main>;
 }

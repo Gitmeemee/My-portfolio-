@@ -27,13 +27,13 @@ export function UploadField({ label, purpose, value, onChange, cloudinary, onBus
   return <div className="admin-upload-field">
     <div className="admin-field-label" id={`${id}-label`}>{label}</div>
     {value && <div className="admin-upload-preview">
-      {(purpose === 'photo' || purpose === 'thumbnail') ? <img src={value.url} alt={`${label} preview`} /> : purpose === 'video' ? <video src={value.url} controls preload="metadata" /> : <a href={value.url} target="_blank" rel="noreferrer"><FileText size={20} /> View current PDF</a>}
+      {(purpose === 'image' || purpose === 'photo' || purpose === 'thumbnail') ? <img src={value.url} alt={`${label} preview`} /> : purpose === 'video' ? <video src={value.url} controls preload="metadata" /> : <a href={value.url} target="_blank" rel="noreferrer"><FileText size={20} /> View current PDF</a>}
       {filename && <span className="admin-hint">{filename}</span>}
       <button type="button" className="admin-text-button admin-danger-text" onClick={() => { onChange(null); setFilename(''); }} disabled={busy || disabled}><X size={15} /> Remove {purpose === 'cv' ? 'CV' : 'file'}</button>
     </div>}
     <input ref={input} id={id} type="file" accept={accept} disabled={busy || disabled} className="admin-file-input" onChange={event => void handleFile(event.target.files?.[0])} aria-labelledby={`${id}-label`} />
     <button type="button" className="admin-button admin-button-secondary admin-upload-button" disabled={busy || disabled} onClick={() => input.current?.click()}>
-      {busy ? <LoaderCircle size={17} className="admin-spin" /> : purpose === 'thumbnail' || purpose === 'photo' ? <ImagePlus size={17} /> : <Upload size={17} />}
+      {busy ? <LoaderCircle size={17} className="admin-spin" /> : purpose === 'image' || purpose === 'thumbnail' || purpose === 'photo' ? <ImagePlus size={17} /> : <Upload size={17} />}
       {busy ? progress === 100 ? 'Finishing upload…' : `Uploading ${progress}%` : value ? 'Replace file' : 'Choose file'}
     </button>
     {busy && <progress className="admin-progress" value={progress} max={100} aria-label={`${label} upload progress`}>{progress}%</progress>}
