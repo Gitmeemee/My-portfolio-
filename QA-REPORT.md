@@ -2,6 +2,8 @@
 
 ## 500 MB video upload update — 30 November 2026
 
+- Source `b0a3bad` passed Vercel's production build and was deployed as `dpl_HXgaxkiUX9Ch7bh7kra1pWjNQLjh`. All 12 staged HTTP checks passed; the same build was promoted to `https://utibepaul.vercel.app`, which passed the same 12 checks without authentication or a deployment-protection bypass.
+- The existing owner session opened the updated live workspace successfully. Opening a blank project form showed **MP4 · up to 500 MB**. No project was saved or file uploaded during this browser check; the owner's original open form was preserved.
 - Private Blob videos now accept up to 500 × 1024 × 1024 bytes per file. Browser validation, server upload intents, signed upload constraints and completion validation use the same shared policy. The editor displays **500 MB** and explains that the total storage allowance is separate.
 - All 41 unit checks and TypeScript validation passed. The added boundary check uses file metadata only: a video above the old 100 MB cap and a video exactly at 500 MB are accepted, while one byte over 500 MB is rejected by browser, intent and completion validation. No large test file was allocated or uploaded.
 - Direct multipart uploads remain enabled. Video upload intents and their scoped credentials share a four-hour expiry, allowing slower connections to complete. Other upload types retain their one-hour expiry and 10 MB limits.

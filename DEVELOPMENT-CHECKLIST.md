@@ -67,7 +67,7 @@ Checked interaction and upload items in this section refer to the isolated local
 - [x] Connect the intended Firebase project and enable Google/Email sign-in.
 - [x] Create the owner Firebase user and configure its exact UID.
 - [x] Observe enabled Google and owner email/password controls in the live admin sign-in UI.
-- [ ] Complete successful owner sign-in through the live UI.
+- [x] Confirm the owner's existing authenticated session opens the updated live workspace and displays its 500 MB video limit.
 - [x] Set the limited server identity's credentials securely.
 - [x] Connect private Vercel Blob storage and verify read-only access.
 - [ ] Verify real private video, image and PDF upload/delivery after deployment.

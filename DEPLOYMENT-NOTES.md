@@ -1,5 +1,9 @@
 # Deployment and runtime notes
 
+## Current 500 MB upload release — 30 November 2026
+
+Source `b0a3bad` was built and published as production deployment `dpl_HXgaxkiUX9Ch7bh7kra1pWjNQLjh`. Twelve staged HTTP checks passed before promotion; the same checks passed at **https://utibepaul.vercel.app** without authentication or a protection bypass. The signed-in project editor visibly shows **MP4 · up to 500 MB**. All 41 unit checks and TypeScript validation passed. No real 500 MB transfer was performed, and the hosting plan's shared storage allowance remains unchanged.
+
 ## Published release — 30 November 2026
 
 The owner completed the local production build with Next.js 16.4.6. Following explicit publication approval, Vercel CLI built source commit `a1d3e62` as production deployment `dpl_A1cwKH9U2xmW1Wckdus6Ua4j2KT9`. The cloud build completed in 1 minute 4 seconds, with 19 seconds of post-build work. The candidate reached READY, passed 12 HTTP checks and was promoted successfully to **https://utibepaul.vercel.app**.

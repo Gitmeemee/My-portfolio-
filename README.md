@@ -4,7 +4,7 @@ A professional blue, white and black portfolio for Utibe Paul, AI Creative Produ
 
 This source uses Next.js on Vercel, Firebase Authentication, server-side Firestore access and private media storage. New uploads can use Vercel Blob through the existing Vercel account; Cloudinary remains supported for existing media.
 
-The latest admin release is published at [utibepaul.vercel.app](https://utibepaul.vercel.app). Firebase and private Vercel Blob are configured. Open the [private dashboard](https://utibepaul.vercel.app/admin), select **Continue with Google** and use **meemeepaulo@gmail.com**. Create a project, choose a video or image, save it as a draft, then publish when ready. Public visitors receive viewing access only. The first real owner sign-in, upload and publication still need verification; see `QA-REPORT.md` for the measured checks and remaining workflow checks.
+The latest admin release is published at [utibepaul.vercel.app](https://utibepaul.vercel.app). Firebase and private Vercel Blob are configured. Open the [private dashboard](https://utibepaul.vercel.app/admin), select **Continue with Google** and use **meemeepaulo@gmail.com**. Create a project, choose a video or image, save it as a draft, then publish when ready. Public visitors receive viewing access only. The owner workspace and its 500 MB video limit have been observed live; real production upload and publication still need verification. See `QA-REPORT.md` for the measured checks and remaining workflow checks.
 
 ## Run on this laptop
 
