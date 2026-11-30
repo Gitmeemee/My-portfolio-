@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ImagePlus, LoaderCircle, Save } from 'lucide-react';
-import { categories, type Media, type Project } from '@/lib/types';
+import { categories, type Media, type Project, type UploadStorage } from '@/lib/types';
 import { Field, UploadField } from './Fields';
 import { uploadFile } from './api';
 import { createVideoThumbnail } from './video-thumbnail';
@@ -18,7 +18,7 @@ function linkedVideo(url: string): Media {
   throw new Error('Use a YouTube or Vimeo video link, or upload an MP4.');
 }
 
-export default function ProjectEditor({ project, isNew, cloudinary, onSave, onCancel }: { project: Project; isNew: boolean; cloudinary: boolean; onSave: (project: Project) => Promise<void>; onCancel: () => void }) {
+export default function ProjectEditor({ project, isNew, storage, onSave, onCancel }: { project: Project; isNew: boolean; storage: UploadStorage; onSave: (project: Project) => Promise<void>; onCancel: () => void }) {
   const [draft, setDraft] = useState<Project>(structuredClone(project));
   const [mediaType, setMediaType] = useState<'video' | 'image'>(project.image && !project.video ? 'image' : 'video');
   const [source, setSource] = useState<'upload' | 'link'>(project.video && project.video.kind !== 'upload' ? 'link' : 'upload');
@@ -44,7 +44,7 @@ export default function ProjectEditor({ project, isNew, cloudinary, onSave, onCa
     try {
       const file = await createVideoThumbnail(draft.video.url, controller.signal);
       setThumbnailStage('upload');
-      const media = await uploadFile(file, 'thumbnail', cloudinary, setThumbnailProgress, controller.signal);
+      const media = await uploadFile(file, 'thumbnail', storage, setThumbnailProgress, controller.signal);
       update('thumbnail', media); setThumbnailMessage('Thumbnail created from your video. Save the project to keep this change.');
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') setThumbnailMessage('Thumbnail creation cancelled.');
@@ -93,22 +93,23 @@ export default function ProjectEditor({ project, isNew, cloudinary, onSave, onCa
             <button type="button" className={source === 'upload' ? 'is-active' : ''} aria-pressed={source === 'upload'} onClick={() => setSource('upload')} disabled={uploads > 0}>Upload MP4</button>
             <button type="button" className={source === 'link' ? 'is-active' : ''} aria-pressed={source === 'link'} onClick={() => setSource('link')} disabled={uploads > 0}>YouTube or Vimeo</button>
           </div>
-          {source === 'upload' ? <UploadField label="Project video" purpose="video" value={draft.video?.kind === 'upload' ? draft.video : null} onChange={media => update('video', media)} cloudinary={cloudinary} onBusyChange={uploadBusy} disabled={thumbnailBusy} /> : <Field label="Video URL"><input type="url" value={link} onChange={event => setLink(event.target.value)} maxLength={2000} placeholder="https://www.youtube.com/watch?v=…" /></Field>}
-          </> : <UploadField label="Project image" purpose="image" value={draft.image} onChange={media => update('image', media)} cloudinary={cloudinary} onBusyChange={uploadBusy} />}
+          {source === 'upload' ? <UploadField label="Project video" purpose="video" value={draft.video?.kind === 'upload' ? draft.video : null} onChange={media => update('video', media)} storage={storage} onBusyChange={uploadBusy} disabled={thumbnailBusy} /> : <Field label="Video URL"><input type="url" value={link} onChange={event => setLink(event.target.value)} maxLength={2000} placeholder="https://www.youtube.com/watch?v=…" /></Field>}
+          </> : <UploadField label="Project image" purpose="image" value={draft.image} onChange={media => update('image', media)} storage={storage} onBusyChange={uploadBusy} />}
         </div>
         <div className="admin-form-section">
           <h3>Presentation</h3>
           <div className="admin-form-grid">
             <div>
-              <UploadField label={mediaType === 'image' ? 'Cover image (optional)' : 'Project thumbnail (optional)'} purpose="thumbnail" value={draft.thumbnail} onChange={media => update('thumbnail', media)} cloudinary={cloudinary} onBusyChange={uploadBusy} disabled={thumbnailBusy} />
+              <UploadField label={mediaType === 'image' ? 'Cover image (optional)' : 'Project thumbnail (optional)'} purpose="thumbnail" value={draft.thumbnail} onChange={media => update('thumbnail', media)} storage={storage} onBusyChange={uploadBusy} disabled={thumbnailBusy} />
               {mediaType === 'image' && <p className="admin-hint">Your project image is used as its cover unless you upload a separate one.</p>}
               {mediaType === 'video' && source === 'upload' && draft.video?.kind === 'upload' && <div className="admin-thumbnail-generation">
-                <button type="button" className="admin-button admin-button-secondary" onClick={() => void generateThumbnail()} disabled={thumbnailBusy || uploads > 0}>
+                <button type="button" className="admin-button admin-button-secondary" onClick={() => void generateThumbnail()} disabled={thumbnailBusy || uploads > 0 || storage === 'unconfigured'}>
                   {thumbnailBusy ? <LoaderCircle size={16} className="admin-spin" /> : <ImagePlus size={16} />}
                   {thumbnailBusy ? thumbnailStage === 'frame' ? 'Creating a video frame…' : `Uploading thumbnail ${thumbnailProgress}%` : 'Create thumbnail from video'}
                 </button>
                 {thumbnailBusy && <button type="button" className="admin-text-button" onClick={() => thumbnailAbort.current?.abort()}>Cancel</button>}
                 <p className="admin-hint">Optional. Use a still from your uploaded video or upload your own image.</p>
+                {storage === 'unconfigured' && <p className="admin-hint">Connect file storage before saving a generated thumbnail.</p>}
                 {thumbnailBusy && thumbnailStage === 'upload' && <progress className="admin-progress" value={thumbnailProgress} max={100} aria-label="Generated thumbnail upload progress">{thumbnailProgress}%</progress>}
                 {thumbnailError && <p className="admin-inline-error" role="alert">{thumbnailError}</p>}
                 {thumbnailMessage && <p className="admin-hint" role="status">{thumbnailMessage}</p>}

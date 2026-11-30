@@ -2,14 +2,14 @@
 
 import { useId, useRef, useState } from 'react';
 import { FileText, ImagePlus, LoaderCircle, Upload, X } from 'lucide-react';
-import type { Media } from '@/lib/types';
+import type { Media, UploadStorage } from '@/lib/types';
 import { uploadFile, type UploadPurpose } from './api';
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return <label className="admin-field"><span className="admin-field-label">{label}</span>{children}{hint && <span className="admin-hint">{hint}</span>}</label>;
 }
 
-export function UploadField({ label, purpose, value, onChange, cloudinary, onBusyChange, disabled = false }: { label: string; purpose: UploadPurpose; value: Media | null; onChange: (media: Media | null) => void; cloudinary: boolean; onBusyChange?: (busy: boolean) => void; disabled?: boolean }) {
+export function UploadField({ label, purpose, value, onChange, storage, onBusyChange, disabled = false }: { label: string; purpose: UploadPurpose; value: Media | null; onChange: (media: Media | null) => void; storage: UploadStorage; onBusyChange?: (busy: boolean) => void; disabled?: boolean }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState(0);
@@ -20,7 +20,7 @@ export function UploadField({ label, purpose, value, onChange, cloudinary, onBus
   async function handleFile(file?: File) {
     if (!file) return;
     setError(''); setProgress(0); setBusy(true); onBusyChange?.(true);
-    try { const media = await uploadFile(file, purpose, cloudinary, setProgress); onChange(media); setFilename(file.name); }
+    try { const media = await uploadFile(file, purpose, storage, setProgress); onChange(media); setFilename(file.name); }
     catch (e) { setError(e instanceof Error ? e.message : 'The file could not be uploaded.'); }
     finally { setBusy(false); onBusyChange?.(false); if (input.current) input.current.value = ''; }
   }
@@ -31,13 +31,14 @@ export function UploadField({ label, purpose, value, onChange, cloudinary, onBus
       {filename && <span className="admin-hint">{filename}</span>}
       <button type="button" className="admin-text-button admin-danger-text" onClick={() => { onChange(null); setFilename(''); }} disabled={busy || disabled}><X size={15} /> Remove {purpose === 'cv' ? 'CV' : 'file'}</button>
     </div>}
-    <input ref={input} id={id} type="file" accept={accept} disabled={busy || disabled} className="admin-file-input" onChange={event => void handleFile(event.target.files?.[0])} aria-labelledby={`${id}-label`} />
-    <button type="button" className="admin-button admin-button-secondary admin-upload-button" disabled={busy || disabled} onClick={() => input.current?.click()}>
+    <input ref={input} id={id} type="file" accept={accept} disabled={busy || disabled || storage === 'unconfigured'} className="admin-file-input" onChange={event => void handleFile(event.target.files?.[0])} aria-labelledby={`${id}-label`} />
+    <button type="button" className="admin-button admin-button-secondary admin-upload-button" disabled={busy || disabled || storage === 'unconfigured'} onClick={() => input.current?.click()}>
       {busy ? <LoaderCircle size={17} className="admin-spin" /> : purpose === 'image' || purpose === 'thumbnail' || purpose === 'photo' ? <ImagePlus size={17} /> : <Upload size={17} />}
       {busy ? progress === 100 ? 'Finishing upload…' : `Uploading ${progress}%` : value ? 'Replace file' : 'Choose file'}
     </button>
     {busy && <progress className="admin-progress" value={progress} max={100} aria-label={`${label} upload progress`}>{progress}%</progress>}
     <p className="admin-hint">{purpose === 'video' ? 'MP4 · up to 100 MB' : purpose === 'cv' ? 'PDF · up to 10 MB' : 'JPG, PNG or WebP · up to 10 MB'}</p>
+    {storage === 'unconfigured' && <p className="admin-hint">File uploads are not connected yet. Complete the storage setup before adding files.</p>}
     {error && <p className="admin-inline-error" role="alert">{error}</p>}
   </div>;
 }

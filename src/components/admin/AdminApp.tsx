@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Check, CircleHelp, Film, LayoutDashboard, LoaderCircle, LockKeyhole, LogOut, Plus, Settings2, Type, UserRound } from 'lucide-react';
 import type { AdminStatus, PortfolioData, Profile, Project } from '@/lib/types';
 import { getSiteContent } from '@/lib/site-content';
-import { adminRequest } from './api';
+import { adminRequest, getUploadStorage } from './api';
 import { Field } from './Fields';
 import ProfileEditor from './ProfileEditor';
 import ProjectEditor from './ProjectEditor';
@@ -180,6 +180,7 @@ export default function AdminApp() {
   if (!status.authenticated || !data) return <Login status={status} onSignedIn={refresh} />;
 
   const projects = [...data.projects].sort((a, b) => a.order - b.order);
+  const storage = getUploadStorage(status);
   const filtered = projects.filter(project => filter === 'all' || (filter === 'published' ? project.published : !project.published));
   const statistics = [
     ['Total projects', projects.length], ['Published', projects.filter(project => project.published).length],
@@ -202,7 +203,7 @@ export default function AdminApp() {
       <main className="admin-content" id="admin-content">
         <div className="admin-page-heading"><div><p className="admin-eyebrow">{data.profile.name.toUpperCase()}</p><h1>{tab === 'overview' ? 'Workspace overview' : tab === 'projects' ? 'Your projects' : tab === 'site' ? 'Site text' : 'Profile & CV'}</h1><p>{tab === 'overview' ? 'A clear view of your work, ready for the next opportunity.' : tab === 'projects' ? 'Upload, organise and publish your creative work.' : tab === 'site' ? 'Correct and refine the words across your website.' : 'The information recruiters and clients see.'}</p></div>{(tab === 'overview' || tab === 'projects') && !editor && <button type="button" className="admin-button admin-button-primary" onClick={newProject}><Plus size={18} />Add project</button>}</div>
         {status.mode === 'local' && <div className="admin-environment"><Settings2 size={16} /><span>Local workspace · Your changes are saved on this laptop. Online publishing requires the hosting setup.</span></div>}
-        {status.mode === 'firebase' && !status.cloudinary && <div className="admin-environment" role="status"><Settings2 size={16} /><span>File uploads need their storage connection completed. You can still edit your profile, correct page text and add YouTube or Vimeo projects.</span></div>}
+        {storage === 'unconfigured' && <div className="admin-environment" role="status"><Settings2 size={16} /><span>File uploads need their storage connection completed. You can still edit your profile, correct page text and add YouTube or Vimeo projects.</span></div>}
         {error && <div className="admin-alert admin-alert-error" role="alert">{error}</div>}
         {notice && <div className="admin-alert admin-alert-success" role="status"><Check size={17} />{notice}</div>}
 
@@ -213,7 +214,7 @@ export default function AdminApp() {
           <section className="admin-panel admin-access-summary"><LockKeyhole size={22} /><div><h2>Your work. Your control.</h2><p>Visitors can view published images and play your videos. Your drafts and editing tools stay inside this private dashboard.</p></div></section>
         </>}
 
-        {tab === 'projects' && (editor ? <ProjectEditor key={editor.id} project={editor} isNew={!data.projects.some(project => project.id === editor.id)} cloudinary={status.cloudinary} onSave={saveProject} onCancel={() => setEditor(null)} /> : <section className="admin-panel admin-project-panel">
+        {tab === 'projects' && (editor ? <ProjectEditor key={editor.id} project={editor} isNew={!data.projects.some(project => project.id === editor.id)} storage={storage} onSave={saveProject} onCancel={() => setEditor(null)} /> : <section className="admin-panel admin-project-panel">
           <div className="admin-project-toolbar"><div className="admin-filter-tabs" role="group" aria-label="Filter projects">{(['all', 'published', 'draft'] as const).map(value => <button type="button" key={value} className={filter === value ? 'is-active' : ''} aria-pressed={filter === value} onClick={() => setFilter(value)}>{value === 'all' ? 'All projects' : value === 'draft' ? 'Drafts' : 'Published'}</button>)}</div><p className="admin-hint">Use Move up and Move down to set the display order.</p></div>
           {filtered.length ? <div className="admin-project-list">{filtered.map(project => { const index = projects.findIndex(item => item.id === project.id); const cover = project.thumbnail || project.image; return <article className="admin-project-row" key={project.id}>
             <div className="admin-project-image">{cover ? <img src={cover.url} alt="" /> : <Film size={28} />}</div>
@@ -222,7 +223,7 @@ export default function AdminApp() {
           </article>; })}</div> : <div className="admin-empty admin-empty-large"><Film size={30} /><h2>{filter === 'all' ? 'Your next project starts here.' : `No ${filter === 'draft' ? 'draft' : 'published'} projects.`}</h2><p>{filter === 'all' ? 'Upload a video or image and add the story behind your work.' : 'Choose another filter or add a new project.'}</p><button className="admin-button admin-button-primary" type="button" onClick={newProject}><Plus size={17} />Add project</button></div>}
         </section>)}
 
-        {tab === 'profile' && <ProfileEditor profile={data.profile} projects={projects} cloudinary={status.cloudinary} onSave={saveProfile} />}
+        {tab === 'profile' && <ProfileEditor profile={data.profile} projects={projects} storage={storage} onSave={saveProfile} />}
         {tab === 'site' && <SiteContentEditor value={getSiteContent(data.profile)} onSave={next => saveProfile({ ...data.profile, siteContent: next }, 'Your website text has been updated.')} />}
       </main>
       <footer className="admin-dashboard-footer"><span>Utibe Paul · Private workspace</span><Link href="/contact" target="_blank">View contact page</Link></footer>

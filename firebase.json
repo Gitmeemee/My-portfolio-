@@ -1,3 +1,17 @@
 {
-  "firestore": { "rules": "firestore.rules" }
+  "firestore": { "rules": "firestore.rules" },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Utibe Paul Portfolio",
+        "supportEmail": "meemeepaulo@gmail.com",
+        "authorizedRedirectUris": [
+          "https://utibe-paul-portfolio.firebaseapp.com/__/auth/handler",
+          "https://utibepaul.vercel.app",
+          "http://localhost"
+        ]
+      }
+    }
+  }
 }

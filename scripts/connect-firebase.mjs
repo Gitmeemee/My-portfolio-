@@ -83,7 +83,7 @@ async function main() {
   await writeFile(filename, serializeEnvironment(environment), { mode: 0o600 });
   console.log('Saved Firebase settings to the ignored .env.local file. No secret values were printed.');
   console.log(argument === '--public-only' ? 'Private server credentials and the owner allowlist are still required for online administration.' : 'Deploy the Firestore rules and add these settings securely to Vercel before using online administration.');
-  console.log('Cloudinary media settings are required for online file uploads. No build was started.');
+  console.log('Private Vercel Blob or Cloudinary must be connected for online file uploads. No build was started.');
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

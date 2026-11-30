@@ -2,7 +2,7 @@
 
 A professional blue, white and black portfolio for Utibe Paul, AI Creative Producer & Filmmaker. The public website presents published work. A separate private dashboard at `/admin` manages projects, profile information, the showreel and downloadable CV.
 
-This source uses Next.js on Vercel, Firebase Authentication, server-side Firestore access and Cloudinary media hosting. The production address is `https://utibepaul.vercel.app`. The dashboard is at `/admin`; its private Firebase and media connections must be configured before online owner uploads are available.
+This source uses Next.js on Vercel, Firebase Authentication, server-side Firestore access and private media storage. New uploads can use Vercel Blob through the existing Vercel account; Cloudinary remains supported for existing media. The production address is `https://utibepaul.vercel.app`. The dashboard is at `/admin`; its private Firebase and media connections must be configured before online owner uploads are available.
 
 ## Run on this laptop
 
@@ -20,7 +20,7 @@ Open the local address printed by Next.js. The development server binds to `127.
 
 Visit `/admin` to create your local owner password on first use. Use at least 12 characters. There is no default password. Subsequent visits require that password.
 
-Local mode is explicitly enabled with `PORTFOLIO_LOCAL_MODE=true`. Its account, project records and uploaded files live in the ignored `.local/` folder. They stay on this computer and do not automatically transfer to Firebase or Cloudinary. Back up that folder if you start adding real work locally. Local mode is disabled on Vercel; it is for development and local review.
+Local mode is explicitly enabled with `PORTFOLIO_LOCAL_MODE=true`. Its account, project records and uploaded files live in the ignored `.local/` folder. They stay on this computer and do not automatically transfer to Firebase or online media storage. Back up that folder if you start adding real work locally. Local mode is disabled on Vercel; it is for development and local review.
 
 ## Managing your portfolio
 
@@ -70,11 +70,23 @@ If you have downloaded a service-account JSON file, you can run:
 npm.cmd run connect:firebase -- "C:\path\to\service-account.json" meemeepaulo@gmail.com
 ```
 
-This verifies the file's project and RSA key, checks Firestore access, finds or creates a passwordless owner record, and saves the exact owner UID and private server settings to `.env.local`. It prints no credentials, starts no build, and grants no additional administrator accounts. Google sign-in must be enabled for a passwordless owner record. Existing owner allowlists that do not match are left unchanged. Files and records in `.local/` are preserved; they are not automatically migrated into cloud storage.
+This verifies the file's project and RSA key, checks Firestore access, finds or creates a passwordless owner record, and saves the exact owner UID and private server settings to `.env.local`. It prints no credentials, starts no build, and grants no additional administrator accounts. Google sign-in must be enabled for a passwordless owner record. Existing owner allowlists that do not match are left unchanged. Files and records in `.local/` are preserved; they are not automatically migrated into cloud storage. A dedicated server identity only needs Firebase Authentication Admin and Cloud Datastore User on this project.
 
 Add `utibepaul.vercel.app`, `localhost` and `127.0.0.1` to Firebase Authentication's authorised domains. Domain entries contain no protocol, port or path. Deploy the supplied rules with `npx.cmd -y firebase-tools@latest deploy --only firestore:rules --project utibe-paul-portfolio` after signing Firebase CLI in. Set secrets in Vercel before the next production deployment; changing `.env.local` affects this laptop only.
 
-## Configure Cloudinary
+## Configure private Vercel uploads
+
+Create a **private** Blob store and connect it to this Vercel project. Store connections may supply the server-only `BLOB_READ_WRITE_TOKEN`, or the newer `BLOB_STORE_ID` and `BLOB_WEBHOOK_PUBLIC_KEY` settings with OIDC credentials. This uploader supports both connection types. Vercel supplies rotating OIDC credentials to deployments that use that connection; local OIDC development also needs a current `VERCEL_OIDC_TOKEN` obtained through Vercel CLI. Keep every upload credential server-only. Pull new settings into a separate ignored file first, then merge them so existing Firebase secrets are preserved.
+
+The owner requests a bounded upload destination, then uploads directly to the private store in chunks. The server verifies the file's reserved size, MIME type and actual file signature before registering it. Browser requests cannot choose arbitrary remote URLs. Draft files remain behind the same owner/published-media access check as every other upload. Public visitors cannot issue upload credentials or change records.
+
+Private video responses support seek ranges, including suffix ranges, and reject invalid requests. Media responses are never publicly cached. File sizes remain limited to 100 MB for MP4 and 10 MB for images/PDFs.
+
+Vercel Hobby has included storage and transfer limits. At the current plan limits, access pauses when included usage is exhausted rather than adding usage charges; see [Vercel Blob usage and pricing](https://vercel.com/docs/vercel-blob/usage-and-pricing). Provisioning a private store does not deploy or build the website.
+
+The configuration checker reports settings presence only. It accepts a loopback HTTP origin on this laptop; add `-- --production` when checking production settings to require HTTPS. A connected store still needs a real private upload, a signed-out access check and a video range check after deployment before online uploads are considered verified.
+
+## Optional Cloudinary storage
 
 Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and the server-only `CLOUDINARY_API_SECRET` using your Cloudinary account.
 
@@ -97,7 +109,7 @@ The form validates its fields and includes basic spam controls. To deliver enqui
 1. Connect the project’s source repository to your Vercel account and select the Next.js framework.
 2. Add the production variables listed in `.env.example` to Vercel’s environment settings. Never enable `PORTFOLIO_LOCAL_MODE` for a public deployment.
 3. Set `NEXT_PUBLIC_SITE_URL` to the final HTTPS portfolio address. This supplies canonical metadata, sitemap URLs and sharing previews.
-4. Complete Firebase and Cloudinary configuration, then run the checks below.
+4. Complete Firebase and either private Vercel Blob or Cloudinary configuration, then run the checks below.
 5. Deploy and select the preferred subdomain if it is available.
 6. Verify the public URL, owner sign-in, an actual upload and the published result from a separate signed-out browser.
 

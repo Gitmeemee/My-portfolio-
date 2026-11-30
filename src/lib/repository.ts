@@ -67,7 +67,7 @@ export async function verifyMedia(media: Media | null, purpose: UploadRecord['pu
   if (!media) return;
   if (media.kind !== 'upload') { if (purpose !== 'video') throw new HttpError(400, 'Upload a file for this field.'); return; }
   const record = await getUpload(mediaKey(media));
-  if (!record || record.media.publicId !== media.publicId || record.purpose !== purpose) throw new HttpError(400, 'This upload could not be verified. Please upload the file again.');
+  if (!record || record.media.publicId !== media.publicId || record.purpose !== purpose || record.media.storageProvider !== media.storageProvider) throw new HttpError(400, 'This upload could not be verified. Please upload the file again.');
 }
 export async function publiclyReferenced(id: string) {
   const { profile, projects } = await readData();

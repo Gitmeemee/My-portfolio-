@@ -11,6 +11,10 @@ test('Firebase Auth loads and resolves signing keys without require(esm)', () =>
     const { getAuth } = require('firebase-admin/auth');
     const jwks = require('jwks-rsa');
     const jwt = require('jsonwebtoken');
+    const blob = require('@vercel/blob');
+    const blobClient = require('@vercel/blob/client');
+    assert.equal(typeof blob.issueSignedToken, 'function');
+    assert.equal(typeof blobClient.uploadPresigned, 'function');
     assert.equal(typeof getAuth, 'function');
     const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
     const key = { ...publicKey.export({ format: 'jwk' }), kid: 'runtime-test', alg: 'RS256', use: 'sig' };

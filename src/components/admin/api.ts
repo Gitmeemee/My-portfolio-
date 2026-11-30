@@ -1,6 +1,6 @@
 'use client';
 
-import type { Media } from '@/lib/types';
+import type { AdminStatus, Media, UploadStorage } from '@/lib/types';
 
 export async function adminRequest<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -17,6 +17,11 @@ export async function adminRequest<T>(url: string, options?: RequestInit): Promi
 }
 
 export type UploadPurpose = 'video' | 'image' | 'thumbnail' | 'photo' | 'cv';
+
+export function getUploadStorage(status: AdminStatus): UploadStorage {
+  if (status.storage && ['blob', 'cloudinary', 'local', 'unconfigured'].includes(status.storage)) return status.storage;
+  return status.cloudinary ? 'cloudinary' : status.mode === 'local' ? 'local' : 'unconfigured';
+}
 
 export function validateFile(file: File, purpose: UploadPurpose): void {
   const types: Record<UploadPurpose, string[]> = {
@@ -56,15 +61,39 @@ function xhrUpload(url: string, data: FormData, progress: (value: number) => voi
   });
 }
 
-export async function uploadFile(file: File, purpose: UploadPurpose, cloudinary: boolean, progress: (value: number) => void, signal?: AbortSignal): Promise<Media> {
+export async function uploadFile(file: File, purpose: UploadPurpose, storage: UploadStorage, progress: (value: number) => void, signal?: AbortSignal): Promise<Media> {
   validateFile(file, purpose);
-  if (!cloudinary) {
+  if (signal?.aborted) throw new DOMException('Upload cancelled.', 'AbortError');
+  if (storage === 'unconfigured') throw new Error('File uploads are not connected yet. Complete the storage setup or use a YouTube or Vimeo link.');
+  if (storage === 'blob') {
+    const intent = await adminRequest<{ pathname: string; protocol: 'legacy' | 'presigned' }>('/api/admin/upload/blob/sign', {
+      method: 'POST', body: JSON.stringify({ purpose, filename: file.name, size: file.size, mime: file.type }), signal,
+    });
+    if (!intent.pathname || typeof intent.pathname !== 'string') throw new Error('The upload could not be prepared. Please try again.');
+    const client = await import('@vercel/blob/client');
+    if (signal?.aborted) throw new DOMException('Upload cancelled.', 'AbortError');
+    if (!['legacy', 'presigned'].includes(intent.protocol)) throw new Error('The upload service could not be verified.');
+    const upload = intent.protocol === 'legacy' ? client.upload : client.uploadPresigned;
+    await upload(intent.pathname, file, {
+      access: 'private', handleUploadUrl: '/api/admin/upload/blob/token', multipart: true,
+      contentType: file.type, abortSignal: signal,
+      clientPayload: JSON.stringify({ purpose, size: file.size, mime: file.type }),
+      onUploadProgress: event => progress(Math.round(Math.min(100, Math.max(0, event.percentage)))),
+    });
+    const completed = await adminRequest<{ media: Media }>('/api/admin/upload/blob/complete', {
+      method: 'POST', body: JSON.stringify({ pathname: intent.pathname, purpose }), signal,
+    });
+    if (!completed.media || typeof completed.media !== 'object') throw new Error('The file was uploaded, but its details could not be confirmed. Please try again.');
+    return completed.media;
+  }
+  if (storage === 'local') {
     const data = new FormData();
     data.set('purpose', purpose); data.set('file', file);
     const result = await xhrUpload('/api/admin/upload', data, progress, false, signal);
     if (!result.media || typeof result.media !== 'object') throw new Error('The file was uploaded, but its details could not be confirmed. Please try again.');
     return result.media as Media;
   }
+  if (storage !== 'cloudinary') throw new Error('File uploads are not connected yet. Complete the storage setup before adding files.');
   const signature = await adminRequest<{ url: string; params: Record<string, string | number | boolean>; resourceType: string; maxBytes: number }>('/api/admin/upload/sign', {
     method: 'POST', body: JSON.stringify({ purpose, filename: file.name, size: file.size, mime: file.type }), signal,
   });

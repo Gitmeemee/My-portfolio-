@@ -65,10 +65,18 @@ test('environment files follow process > .env.local > .env precedence', async ()
 
 test('the settings report distinguishes presence from service verification', () => {
   const environment: Record<string, string | undefined> = Object.fromEntries(requiredSettings.map(key => [key, 'fake-value']));
-  Object.assign(environment, clientEnvironment(), { NEXT_PUBLIC_SITE_URL: 'https://portfolio.example.invalid', ADMIN_UIDS: 'fake-owner-uid' });
+  Object.assign(environment, clientEnvironment(), { NEXT_PUBLIC_SITE_URL: 'https://portfolio.example.invalid', ADMIN_UIDS: 'fake-owner-uid', BLOB_STORE_ID: 'fake-store', BLOB_WEBHOOK_PUBLIC_KEY: 'fake-public-key', VERCEL_OIDC_TOKEN: 'fake-oidc' });
   const report = configurationReport(environment);
   assert.equal(report.ok, true);
   assert.deepEqual(report.missing, []);
+  assert.equal(report.storage, 'blob');
+  assert.equal(configurationReport({ ...environment, VERCEL_OIDC_TOKEN: '' }).ok, false);
+  assert.equal(configurationReport({ ...environment, VERCEL_OIDC_TOKEN: '', VERCEL: '1' }).ok, true);
+  assert.equal(configurationReport({ ...environment, BLOB_STORE_ID: '', CLOUDINARY_CLOUD_NAME: 'fake-cloud', CLOUDINARY_API_KEY: 'fake-key', CLOUDINARY_API_SECRET: 'fake-secret' }).storage, 'cloudinary');
+  assert.equal(configurationReport({ ...environment, BLOB_STORE_ID: '', VERCEL_OIDC_TOKEN: '', BLOB_READ_WRITE_TOKEN: 'fake-private-store-token' }).storage, 'blob');
+  assert.equal(configurationReport({ ...environment, NEXT_PUBLIC_SITE_URL: 'http://127.0.0.1:3000' }).ok, true);
+  assert.equal(configurationReport({ ...environment, NEXT_PUBLIC_SITE_URL: 'http://127.0.0.1:3000' }, { production: true }).ok, false);
+  assert.equal(configurationReport({ ...environment, NEXT_PUBLIC_SITE_URL: 'http://other.example.invalid' }).ok, false);
   assert.equal(configurationReport({ ...environment, NEXT_PUBLIC_FIREBASE_API_KEY: '  ' }).ok, false);
   assert.equal(configurationReport({ ...environment, ADMIN_UIDS: ' , ' }).ok, false);
   assert.equal(configurationReport({ ...environment, NEXT_PUBLIC_FIREBASE_PROJECT_ID: 'different-project' }).ok, false);

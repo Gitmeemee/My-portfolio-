@@ -6,6 +6,8 @@ import { authenticated } from '@/lib/auth';
 import { cloud } from '@/lib/cloudinary';
 import { dataDirectory, localEnabled } from '@/lib/local-store';
 import { getUpload, publiclyReferenced } from '@/lib/repository';
+import { getPrivateBlob } from '@/lib/vercel-blob';
+import { parseByteRange } from '@/lib/blob-validation';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -14,6 +16,28 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   if (!record || (!await authenticated(request) && !await publiclyReferenced(id))) return new Response('Not found', { status: 404 });
   const headers: Record<string, string> = { 'Content-Type': record.mime, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store', 'Accept-Ranges': 'bytes', 'Content-Disposition': record.purpose === 'cv' ? 'attachment; filename="Utibe-Paul-CV.pdf"' : 'inline' };
   const range = request.headers.get('range');
+  if (record.media.storageProvider === 'blob') {
+    let selectedRange;
+    try { selectedRange = parseByteRange(range, record.bytes); }
+    catch { return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${record.bytes}`, 'Cache-Control': 'private, no-store' } }); }
+    let result;
+    try { result = await getPrivateBlob(record.media.publicId!, selectedRange, request.signal); }
+    catch { return new Response('Media temporarily unavailable', { status: 502, headers: { 'Cache-Control': 'private, no-store' } }); }
+    if (!result) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
+    if (result.statusCode !== 200 || !result.stream) return new Response('Media temporarily unavailable', { status: 502, headers: { 'Cache-Control': 'private, no-store' } });
+    const contentRange = result.headers.get('content-range');
+    const expectedRange = selectedRange ? `bytes ${selectedRange.start}-${selectedRange.end}/${record.bytes}` : null;
+    // The SDK normalises successful private reads to 200; raw headers identify 206.
+    if (contentRange !== expectedRange) {
+      await result.stream.cancel().catch(() => undefined);
+      return new Response('Media temporarily unavailable', { status: 502, headers: { 'Cache-Control': 'private, no-store' } });
+    }
+    if (contentRange) headers['Content-Range'] = contentRange;
+    const length = result.headers.get('content-length');
+    if (length) headers['Content-Length'] = length;
+    const etag = result.headers.get('etag'); if (etag) headers.ETag = etag;
+    return new Response(result.stream, { status: contentRange ? 206 : 200, headers });
+  }
   if (record.localPath && localEnabled()) {
     if (path.basename(record.localPath) !== record.localPath) return new Response('Not found', { status: 404 });
     const filename = path.join(dataDirectory(), 'media', record.localPath);
