@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { assertBlobFile, blobUploadConstraints, checkBlobMagic, parseBlobPath, parseByteRange, validateBlobRequest } from '../src/lib/blob-validation';
-import { getUploadStorage } from '../src/components/admin/api';
+import { getUploadStorage, validateFile as validateSelectedFile } from '../src/components/admin/api';
+import { validateFile } from '../src/lib/uploads';
+import { uploadLimitLabel } from '../src/lib/upload-policy';
 import type { AdminStatus } from '../src/lib/types';
 
 const id = '0cce913e-3406-466e-9045-60d14edf6ce6';
@@ -22,8 +24,27 @@ test('upload intent rejects oversized files and misleading request fields', () =
   for (const change of [{ size: 0 }, { size: 10 * 1024 * 1024 + 1 }, { mime: 'text/html' }, { filename: 'work.svg' }, { administrator: true }]) {
     assert.throws(() => validateBlobRequest({ ...request, ...change }));
   }
-  assert.equal(blobUploadConstraints('video', 123).maximumSizeInBytes, 100 * 1024 * 1024);
+  assert.equal(blobUploadConstraints('video', 123).maximumSizeInBytes, 500 * 1024 * 1024);
   assert.equal(blobUploadConstraints('image', 123).allowOverwrite, false);
+});
+
+test('large video selection, upload intents and completed assets enforce the same inclusive 500 MB boundary', () => {
+  const videoPath = `utibe-portfolio/video/${id}.mp4`;
+  for (const size of [100 * 1024 * 1024 + 1, 500 * 1024 * 1024]) {
+    const file = { name: 'reel.mp4', size, type: 'video/mp4' } as File;
+    assert.doesNotThrow(() => validateSelectedFile(file, 'video', 'blob'));
+    assert.equal(validateFile('video', file.name, size, file.type), 'video');
+    assert.equal(validateBlobRequest({ purpose: 'video', filename: file.name, size, mime: file.type }).size, size);
+    assert.doesNotThrow(() => assertBlobFile('video', videoPath, { size, mime: file.type }, { size, contentType: file.type }));
+  }
+  const oversize = { name: 'reel.mp4', size: 500 * 1024 * 1024 + 1, type: 'video/mp4' } as File;
+  assert.throws(() => validateSelectedFile(oversize, 'video', 'blob'), /up to 500 MB/);
+  assert.throws(() => validateBlobRequest({ purpose: 'video', filename: oversize.name, size: oversize.size, mime: oversize.type }), /up to 500 MB/);
+  assert.throws(() => assertBlobFile('video', videoPath, { size: oversize.size, mime: oversize.type }, { size: oversize.size, contentType: oversize.type }));
+  assert.equal(uploadLimitLabel('video', 'blob'), '500 MB');
+  for (const storage of ['local', 'cloudinary'] as const) {
+    assert.throws(() => validateSelectedFile({ ...oversize, size: 100 * 1024 * 1024 + 1 } as File, 'video', storage), /up to 100 MB/);
+  }
 });
 
 test('completed files must match the reserved size, type, destination and actual bytes', () => {

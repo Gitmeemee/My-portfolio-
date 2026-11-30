@@ -8,7 +8,7 @@ The owner completed the latest local build with Next.js 16.4.6. Production deplo
 
 - [x] Install dependencies successfully and retain the lockfile.
 - [x] Run `npm run typecheck` without errors.
-- [x] Run `npm test` and resolve any failures (40 passed).
+- [x] Run `npm test` and resolve any failures (41 passed, including the 500 MB video boundary).
 - [x] Build the latest admin version successfully (owner-run build, Next.js 16.4.6).
 - [x] Run `npm run check:config -- --production` for the intended settings.
 - [x] Verify `.env.local`, service credentials and `.local/` are excluded from source control (archive is built from tracked files).

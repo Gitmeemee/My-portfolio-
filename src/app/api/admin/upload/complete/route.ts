@@ -1,6 +1,7 @@
 import { requireAdmin } from '@/lib/auth';
 import { cloud } from '@/lib/cloudinary';
 import { formats, uploadLimits, type Purpose } from '@/lib/uploads';
+import { uploadLimit } from '@/lib/upload-policy';
 import { presentMedia, saveUpload } from '@/lib/repository';
 import { failure, HttpError, json, readJson, sameOrigin } from '@/lib/http';
 import { timingSafeEqual } from 'node:crypto';
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
     if (signature.length !== expected.length || !timingSafeEqual(signature, expected)) throw new HttpError(400, 'The upload signature is invalid.');
     const asset = await cloud().api.resource(result.public_id, { resource_type: resourceType, type: 'authenticated' });
     const format = (asset.format || (kind === 'cv' && result.public_id.endsWith('.pdf') ? 'pdf' : '')).toLowerCase();
-    if (!formats[kind].includes(format) || asset.bytes <= 0 || asset.bytes > uploadLimits[kind] || asset.type !== 'authenticated') throw new HttpError(400, 'This upload does not meet the file requirements.');
+    if (!formats[kind].includes(format) || asset.bytes <= 0 || asset.bytes > uploadLimit(kind, 'cloudinary') || asset.type !== 'authenticated') throw new HttpError(400, 'This upload does not meet the file requirements.');
     const mime = kind === 'video' ? 'video/mp4' : kind === 'cv' ? 'application/pdf' : `image/${format === 'jpg' ? 'jpeg' : format}`;
     const media: Media = { kind: 'upload', url: '', publicId: asset.public_id, resourceType, format, deliveryType: 'authenticated' };
     await saveUpload({ media, purpose: kind, mime, bytes: asset.bytes, createdAt: new Date().toISOString() });

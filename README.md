@@ -82,9 +82,9 @@ Create a **private** Blob store and connect it to this Vercel project. Store con
 
 The owner requests a bounded upload destination, then uploads directly to the private store in chunks. The server verifies the file's reserved size, MIME type and actual file signature before registering it. Browser requests cannot choose arbitrary remote URLs. Draft files remain behind the same owner/published-media access check as every other upload. Public visitors cannot issue upload credentials or change records.
 
-Private video responses support seek ranges, including suffix ranges, and reject invalid requests. Media responses are never publicly cached. File sizes remain limited to 100 MB for MP4 and 10 MB for images/PDFs.
+Private video responses support seek ranges, including suffix ranges, and reject invalid requests. Media responses are never publicly cached. Private Blob uploads accept MP4 files up to **500 MB per video** (500 × 1024 × 1024 bytes), using direct multipart uploads. Video upload credentials and completion verification share a four-hour deadline so slower connections have time to finish. Images and PDFs remain limited to 10 MB.
 
-Vercel Hobby has included storage and transfer limits. At the current plan limits, access pauses when included usage is exhausted rather than adding usage charges; see [Vercel Blob usage and pricing](https://vercel.com/docs/vercel-blob/usage-and-pricing). Provisioning a private store does not deploy or build the website.
+The per-video limit is separate from the hosting account's total storage allowance. Vercel Hobby includes **1 GB-month of storage**, measured as the monthly average across stored files, and 10 GB of Blob data transfer. Several large videos plus other files can exhaust the allowance. Access pauses when included usage is exhausted rather than adding usage charges; see [Vercel Blob usage and pricing](https://vercel.com/docs/vercel-blob/usage-and-pricing). No paid plan is enabled by this application change. YouTube and Vimeo links remain available for work hosted elsewhere.
 
 The configuration checker reports settings presence only. It accepts a loopback HTTP origin on this laptop; add `-- --production` when checking production settings to require HTTPS. A connected store still needs a real private upload, a signed-out access check and a video range check after deployment before online uploads are considered verified.
 
@@ -94,7 +94,7 @@ Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and the server-only `CLOUDINAR
 
 The browser uploads directly to Cloudinary with a signature issued by the authorised server. Large videos do not pass through Vercel’s upload request body. Uploaded assets use **authenticated delivery**, and the application’s media route checks whether a visitor is authorised to view the associated draft or published asset.
 
-The application limits video uploads to **100 MB**, images to **10 MB** and PDF CVs to **10 MB**. Cloudinary may apply additional account limits. Confirm that authenticated video, image and PDF delivery works on your selected plan before launch. Do not enable a paid plan or paid feature without reviewing the service’s current terms and costs.
+The optional Cloudinary single-request uploader and isolated local uploader retain their **100 MB** video limit. Use the connected private Blob uploader for videos up to **500 MB**. Images and PDF CVs remain limited to **10 MB**. Cloudinary may apply additional account limits. Confirm that authenticated video, image and PDF delivery works on your selected plan before launch. Do not enable a paid plan or paid feature without reviewing the service’s current terms and costs.
 
 Video playback through the guarded media route can consume both Cloudinary delivery allowance and hosting bandwidth. Review expected video sizes and traffic against the current allowances before sharing the live site widely.
 

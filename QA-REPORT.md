@@ -1,5 +1,13 @@
 # Verification record
 
+## 500 MB video upload update — 30 November 2026
+
+- Private Blob videos now accept up to 500 × 1024 × 1024 bytes per file. Browser validation, server upload intents, signed upload constraints and completion validation use the same shared policy. The editor displays **500 MB** and explains that the total storage allowance is separate.
+- All 41 unit checks and TypeScript validation passed. The added boundary check uses file metadata only: a video above the old 100 MB cap and a video exactly at 500 MB are accepted, while one byte over 500 MB is rejected by browser, intent and completion validation. No large test file was allocated or uploaded.
+- Direct multipart uploads remain enabled. Video upload intents and their scoped credentials share a four-hour expiry, allowing slower connections to complete. Other upload types retain their one-hour expiry and 10 MB limits.
+- The optional local and Cloudinary single-request uploaders retain 100 MB video caps, enforced in browser and server. The live portfolio uses private Blob storage.
+- Vercel Hobby's shared storage/transfer allowances remain unchanged. No paid plan or account setting was changed. Real production upload and playback of a 500 MB video remain unverified.
+
 ## Published release — 30 November 2026
 
 - The owner ran the latest local production build successfully with Next.js 16.4.6. All application routes were included in the successful build.

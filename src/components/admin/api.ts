@@ -1,6 +1,7 @@
 'use client';
 
 import type { AdminStatus, Media, UploadStorage } from '@/lib/types';
+import { uploadLimit, uploadLimitLabel, type UploadPurpose } from '@/lib/upload-policy';
 
 export async function adminRequest<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -16,21 +17,21 @@ export async function adminRequest<T>(url: string, options?: RequestInit): Promi
   return body as T;
 }
 
-export type UploadPurpose = 'video' | 'image' | 'thumbnail' | 'photo' | 'cv';
+export type { UploadPurpose } from '@/lib/upload-policy';
 
 export function getUploadStorage(status: AdminStatus): UploadStorage {
   if (status.storage && ['blob', 'cloudinary', 'local', 'unconfigured'].includes(status.storage)) return status.storage;
   return status.cloudinary ? 'cloudinary' : status.mode === 'local' ? 'local' : 'unconfigured';
 }
 
-export function validateFile(file: File, purpose: UploadPurpose): void {
+export function validateFile(file: File, purpose: UploadPurpose, storage: UploadStorage = 'blob'): void {
   const types: Record<UploadPurpose, string[]> = {
     video: ['video/mp4'], image: ['image/jpeg', 'image/png', 'image/webp'], thumbnail: ['image/jpeg', 'image/png', 'image/webp'],
     photo: ['image/jpeg', 'image/png', 'image/webp'], cv: ['application/pdf'],
   };
-  const maximum = (purpose === 'video' ? 100 : 10) * 1024 * 1024;
+  const maximum = uploadLimit(purpose, storage);
   if (!types[purpose].includes(file.type)) throw new Error(purpose === 'video' ? 'Choose an MP4 video.' : purpose === 'cv' ? 'Choose a PDF document.' : 'Choose a JPG, PNG or WebP image.');
-  if (file.size > maximum) throw new Error(`Choose a file smaller than ${purpose === 'video' ? '100' : '10'} MB.`);
+  if (file.size > maximum) throw new Error(`Choose a file up to ${uploadLimitLabel(purpose, storage)}.`);
   if (file.size === 0) throw new Error('This file is empty. Choose another file.');
 }
 
@@ -62,7 +63,7 @@ function xhrUpload(url: string, data: FormData, progress: (value: number) => voi
 }
 
 export async function uploadFile(file: File, purpose: UploadPurpose, storage: UploadStorage, progress: (value: number) => void, signal?: AbortSignal): Promise<Media> {
-  validateFile(file, purpose);
+  validateFile(file, purpose, storage);
   if (signal?.aborted) throw new DOMException('Upload cancelled.', 'AbortError');
   if (storage === 'unconfigured') throw new Error('File uploads are not connected yet. Complete the storage setup or use a YouTube or Vimeo link.');
   if (storage === 'blob') {

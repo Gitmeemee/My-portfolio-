@@ -27,7 +27,9 @@ export async function createBlobIntent(value: unknown): Promise<BlobIntent> {
   const extension = body.filename.toLowerCase().split('.').pop()!;
   const pathname = `utibe-portfolio/${body.purpose}/${id}.${extension}`;
   parseBlobPath(pathname);
-  const intent: BlobIntent = { ...body, pathname, createdAt: new Date().toISOString(), validUntil: Date.now() + 60 * 60 * 1000 };
+  // Give large videos time to finish over slower connections. Both upload
+  // credentials and completion verification use this same bounded deadline.
+  const intent: BlobIntent = { ...body, pathname, createdAt: new Date().toISOString(), validUntil: Date.now() + (body.purpose === 'video' ? 4 : 1) * 60 * 60 * 1000 };
   if (firebaseConfigured()) await database().doc(`blobUploadIntents/${id}`).set(intent);
   else if (localEnabled()) await changeLocal<Record<string, BlobIntent>>('blob-upload-intents', () => ({}), data => ({ ...data, [id]: intent }));
   else throw new HttpError(503, 'Connect the portfolio database before uploading.');

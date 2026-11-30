@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from 'react';
 import { FileText, ImagePlus, LoaderCircle, Upload, X } from 'lucide-react';
 import type { Media, UploadStorage } from '@/lib/types';
+import { uploadLimitLabel } from '@/lib/upload-policy';
 import { uploadFile, type UploadPurpose } from './api';
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
@@ -37,7 +38,8 @@ export function UploadField({ label, purpose, value, onChange, storage, onBusyCh
       {busy ? progress === 100 ? 'Finishing upload…' : `Uploading ${progress}%` : value ? 'Replace file' : 'Choose file'}
     </button>
     {busy && <progress className="admin-progress" value={progress} max={100} aria-label={`${label} upload progress`}>{progress}%</progress>}
-    <p className="admin-hint">{purpose === 'video' ? 'MP4 · up to 100 MB' : purpose === 'cv' ? 'PDF · up to 10 MB' : 'JPG, PNG or WebP · up to 10 MB'}</p>
+    <p className="admin-hint">{purpose === 'video' ? 'MP4' : purpose === 'cv' ? 'PDF' : 'JPG, PNG or WebP'} · up to {uploadLimitLabel(purpose, storage)}</p>
+    {purpose === 'video' && storage === 'blob' && <p className="admin-hint">This limit is per video. Your total storage allowance is shared by all uploaded files.</p>}
     {storage === 'unconfigured' && <p className="admin-hint">File uploads are not connected yet. Complete the storage setup before adding files.</p>}
     {error && <p className="admin-inline-error" role="alert">{error}</p>}
   </div>;
