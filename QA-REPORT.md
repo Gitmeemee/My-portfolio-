@@ -1,5 +1,13 @@
 # Verification record
 
+## Portfolio Realwork address — 1 December 2026
+
+- The owner's requested **portfolio-realwork.vercel.app** was added successfully to the existing **utibepaul** Vercel project. Vercel reports the free platform-managed domain is configured correctly and verified. The unavailable `portfolio.vercel.app` name was not reassigned.
+- Firebase Authentication now authorizes the exact new hostname, preserving every existing authorized domain. The configured Firebase auth host, exact owner UID, identity providers and server credentials were unchanged; no users or keys were created.
+- Production and ignored local `NEXT_PUBLIC_SITE_URL` now select **https://portfolio-realwork.vercel.app**. Only that Vercel setting was changed. The production configuration check passed with Cloudinary selected, and both private local configuration files remain Git-ignored.
+- The source configuration example and current README links use the new hostname. A cloud rebuild, promotion, legacy-host redirect and public verification are still pending at this preparation point. No local build was run.
+- Sessions are host-specific: the owner must sign in again at the new `/admin` address. Actual owner sign-in, upload and browser playback at the new hostname are not established by configuration checks.
+
 ## Small-video completion correction — 1 December 2026
 
 - The owner reported **Cloudinary has not confirmed the complete video upload**. Read-only checks found the selected `1472593.mp4` file was **15,051,722 bytes**, present in authenticated Cloudinary storage with its exact expected size, but not registered in the portfolio. Three existing attempts had this state. The earlier 42,376,475-byte replacement was registered successfully. No asset was changed or deleted during diagnosis.
