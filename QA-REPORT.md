@@ -1,5 +1,11 @@
 # Verification record
 
+## Owner completion and published video delivery — 1 December 2026
+
+- The owner reported completing the new category/order checks on their phone. A subsequent read-only public API check confirmed **AI Personal Introduction** belongs to **AI Video Production** and **Video Editing**, and is first in both arrangements. The catalogue still contains eight published projects; the category counts are three AI videos, five cinematic films and one Editing membership, with the shared project appearing once in All Projects.
+- All **eight published video references now use Cloudinary**, with zero published Blob references. Each public media route returned HTTP 206, `video/mp4`, an exact 64-byte range and an MP4 `ftyp` header. The checked projects were AI Personal Introduction; Dog Video — AI Creative Showcase; Animal short Drama; Movie🎥🍿; Words of affirmation; Faith-Based Brand Communication; FILMS; and First project on Openai.
+- The delivery checks used bounded byte ranges without downloading full videos, creating sessions, uploading files or editing cloud content. These observations verify the saved category changes and public file delivery. Phone controls are owner-reported; browser picture/audio decoding was not visually observed by the agent. Existing Blob assets were not deleted or copied.
+
 ## Multiple categories and manual category order — 1 December 2026
 
 - Project editing now offers category checkboxes. At least one unique, recognized category is required. One project can appear under multiple category filters using the same media reference; All Projects contains it once. Existing single-category records are presented compatibly without a database migration.

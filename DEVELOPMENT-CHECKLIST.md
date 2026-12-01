@@ -91,7 +91,7 @@ Checked interaction and upload items in this section refer to the isolated local
 - [x] Set the limited server identity's credentials securely.
 - [x] Connect private Vercel Blob storage and read store metadata; the store currently reports an inactive billing state and private media reads fail.
 - [x] Connect the existing Cloudinary account and verify API authentication and account limits read-only.
-- [ ] Verify real authenticated Cloudinary upload/delivery on the published release.
+- [x] Confirm all eight published videos now reference registered Cloudinary uploads and return valid bounded public MP4 ranges; browser picture/audio decoding remains a separate check.
 - [ ] Verify real private video, image and PDF upload/delivery after deployment.
 - [ ] Review storage, delivery and hosting allowances before enabling any paid services.
 - [ ] Verify a real production upload, playback, publication and unpublication.
