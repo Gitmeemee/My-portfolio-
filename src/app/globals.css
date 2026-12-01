@@ -37,5 +37,6 @@
 .wordmark-caption,.composition-label,.composition-bottom,.footer-bottom{font-size:12px}
 .composition-label,.composition-bottom{flex-wrap:wrap;letter-spacing:.7px}
 .eyebrow,.hero-baseline,.portfolio-filters button,.button,.contact-form label,.contact-details dt,.section-heading .text-link{font-size:14px}
+.project-categories{min-width:0;overflow-wrap:anywhere}.project-year{flex-shrink:0;white-space:nowrap}
 .form-footnote{font-size:13px}
 @media(max-width:760px){.hero-composition{aspect-ratio:auto;min-height:410px;max-height:none}.composition-label,.composition-bottom{font-size:12px}.hero-baseline{font-size:13px}.wordmark-caption{font-size:12px;letter-spacing:1.4px}.footer-bottom{font-size:12px}}

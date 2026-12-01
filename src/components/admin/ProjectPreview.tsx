@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { LoaderCircle, X } from 'lucide-react';
 import type { Media, Project } from '@/lib/types';
+import { getProjectCategories } from '@/lib/project-organization';
 
 function embeddedVideo(media: Media): { url: string; provider: string } | null {
   try {
@@ -92,7 +93,7 @@ export default function ProjectPreview({ project, onClose }: { project: Project;
     const bounds = event.currentTarget.getBoundingClientRect();
     if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
   }}>
-    <header className="admin-preview-heading"><div><p className="admin-eyebrow">{project.published ? 'PUBLISHED PROJECT' : 'PRIVATE DRAFT PREVIEW'}</p><h2 id={titleId}>{project.title}</h2><p id={descriptionId} className="admin-hint">{project.category}{project.published ? ' · Preview your published work.' : ' · Previewing does not publish this project.'}</p></div><button ref={closeRef} type="button" className="admin-preview-close" onClick={onClose} aria-label="Close project preview"><X size={23}/></button></header>
+    <header className="admin-preview-heading"><div><p className="admin-eyebrow">{project.published ? 'PUBLISHED PROJECT' : 'PRIVATE DRAFT PREVIEW'}</p><h2 id={titleId}>{project.title}</h2><p id={descriptionId} className="admin-hint">{getProjectCategories(project).join(' · ')}{project.published ? ' · Preview your published work.' : ' · Previewing does not publish this project.'}</p></div><button ref={closeRef} type="button" className="admin-preview-close" onClick={onClose} aria-label="Close project preview"><X size={23}/></button></header>
     <div className="admin-preview-body">
       {project.video && project.image && <div className="admin-source-options" role="group" aria-label="Preview media"><button type="button" className={kind === 'video' ? 'is-active' : ''} aria-pressed={kind === 'video'} onClick={() => setKind('video')}>Video</button><button type="button" className={kind === 'image' ? 'is-active' : ''} aria-pressed={kind === 'image'} onClick={() => setKind('image')}>Image</button></div>}
       <PreviewMedia key={`${project.id}-${kind}`} project={project} kind={kind}/>

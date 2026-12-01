@@ -1,5 +1,13 @@
 # Verification record
 
+## Multiple categories and manual category order — 1 December 2026
+
+- Project editing now offers category checkboxes. At least one unique, recognized category is required. One project can appear under multiple category filters using the same media reference; All Projects contains it once. Existing single-category records are presented compatibly without a database migration.
+- The admin Projects screen adds **Arrange in**, **Move to first**, **Move up** and **Move down**. Each category has an independent arrangement; the overall order controls All Projects and homepage Selected work. A global reorder preserves every category's previous visual order, including legacy records and tied positions. Publication filters do not discard hidden projects from the reorder request. Up/down follows visible neighbors, while Move to first targets the whole selected arrangement.
+- Server validation requires the exact current set of project IDs in the chosen scope. Category changes append new memberships and remove obsolete ranks; ordinary edits preserve the latest server positions rather than trusting stale client ranks. Legacy editor payloads retain existing memberships when their primary category is unchanged. Owner authentication, origin checks, published-only visibility and media references are preserved.
+- All **72 unit tests and TypeScript validation passed**. The 14 organization regressions cover legacy compatibility, multiple membership without duplication, independent category/global orders, tied positions, input immutability, unchanged drafts/media, stale ID lists, rank tampering and bounded validation. No local build or cloud test-content write was run.
+- A read-only baseline of the existing eight public projects was captured locally. Deployment, public-content comparison and anonymous reorder checks are pending at this preparation point. Actual owner checkbox/save and rearrangement interactions on a phone have not been observed.
+
 ## Portfolio Realwork address — 1 December 2026
 
 - The owner's requested **portfolio-realwork.vercel.app** was added successfully to the existing **utibepaul** Vercel project. Vercel reports the free platform-managed domain is configured correctly and verified. The unavailable `portfolio.vercel.app` name was not reassigned.

@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Check, CircleHelp, Film, LayoutDashboard, LoaderCircle, LockKeyhole, LogOut, Plus, Settings2, Type, UserRound } from 'lucide-react';
-import type { AdminStatus, PortfolioData, Profile, Project } from '@/lib/types';
+import { categories, type AdminStatus, type Category, type PortfolioData, type Profile, type Project } from '@/lib/types';
 import { getSiteContent } from '@/lib/site-content';
+import { getProjectCategories, orderedProjects } from '@/lib/project-organization';
 import { adminRequest, getUploadStorage } from './api';
 import { Field } from './Fields';
 import ProfileEditor from './ProfileEditor';
@@ -107,6 +108,7 @@ export default function AdminApp() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [filter, setFilter] = useState<'all' | 'published' | 'draft'>('all');
+  const [orderCategory, setOrderCategory] = useState<'all' | Category>('all');
 
   async function refresh() {
     const nextStatus = await adminRequest<AdminStatus>('/api/admin/status');
@@ -130,7 +132,7 @@ export default function AdminApp() {
   function newProject() {
     setTab('projects'); setError(''); setNotice('');
     const now = new Date().toISOString();
-    setEditor({ id: crypto.randomUUID(), title: '', slug: '', description: '', category: 'AI Video Production', tools: [], date: '', client: '', credits: '', video: null, image: null, thumbnail: null, published: false, featured: false, order: data?.projects.length || 0, createdAt: now, updatedAt: now });
+    setEditor({ id: crypto.randomUUID(), title: '', slug: '', description: '', category: 'AI Video Production', categories: ['AI Video Production'], tools: [], date: '', client: '', credits: '', video: null, image: null, thumbnail: null, published: false, featured: false, order: data?.projects.length || 0, createdAt: now, updatedAt: now });
   }
   async function saveProject(project: Project) {
     const existing = data?.projects.some(item => item.id === project.id);
@@ -158,15 +160,25 @@ export default function AdminApp() {
     catch (e) { setError(e instanceof Error ? e.message : 'The project could not be deleted.'); }
     finally { setBusy(false); }
   }
-  async function moveProject(id: string, offset: number) {
-    if (!data) return;
-    const projects = [...data.projects].sort((a, b) => a.order - b.order);
+  async function moveProject(id: string, direction: 'first' | -1 | 1) {
+    if (!data || busy) return;
+    const scope = orderCategory === 'all' ? undefined : orderCategory;
+    const projects = orderedProjects(data.projects, scope);
     const index = projects.findIndex(project => project.id === id);
-    const target = index + offset;
-    if (index < 0 || target < 0 || target >= projects.length) return;
-    [projects[index], projects[target]] = [projects[target], projects[index]];
-    setBusy(true); setError('');
-    try { await adminRequest('/api/admin/reorder', { method: 'POST', body: JSON.stringify({ ids: projects.map(project => project.id) }) }); await refresh(); setNotice('Project order updated.'); }
+    if (index < 0) return;
+    if (direction === 'first') {
+      if (index === 0) return;
+      projects.unshift(...projects.splice(index, 1));
+    } else {
+      const visible = projects.filter(project => filter === 'all' || (filter === 'published' ? project.published : !project.published));
+      const visibleIndex = visible.findIndex(project => project.id === id);
+      const neighbour = visible[visibleIndex + direction];
+      if (visibleIndex < 0 || !neighbour) return;
+      const target = projects.findIndex(project => project.id === neighbour.id);
+      [projects[index], projects[target]] = [projects[target], projects[index]];
+    }
+    setBusy(true); setError(''); setNotice('');
+    try { await adminRequest('/api/admin/reorder', { method: 'POST', body: JSON.stringify({ ids: projects.map(project => project.id), ...(scope ? { category: scope } : {}) }) }); await refresh(); setNotice(scope ? `Order saved for ${scope}. Other categories keep their order.` : 'Overall project order saved. Saved category arrangements stay separate.'); }
     catch (e) { setError(e instanceof Error ? e.message : 'Project order could not be updated.'); }
     finally { setBusy(false); }
   }
@@ -181,9 +193,10 @@ export default function AdminApp() {
   if (!status || (status.authenticated && !data)) return <main className="admin-login-page"><section className="admin-login-card"><h1>Workspace unavailable</h1><p role="alert">{error || 'Your dashboard could not be loaded.'}</p><button type="button" className="admin-button admin-button-primary" onClick={() => window.location.reload()}>Try again</button></section></main>;
   if (!status.authenticated || !data) return <Login status={status} onSignedIn={refresh} />;
 
-  const projects = [...data.projects].sort((a, b) => a.order - b.order);
+  const projects = orderedProjects(data.projects);
+  const arranged = orderedProjects(data.projects, orderCategory === 'all' ? undefined : orderCategory);
   const storage = getUploadStorage(status);
-  const filtered = projects.filter(project => filter === 'all' || (filter === 'published' ? project.published : !project.published));
+  const filtered = arranged.filter(project => filter === 'all' || (filter === 'published' ? project.published : !project.published));
   const statistics = [
     ['Total projects', projects.length], ['Published', projects.filter(project => project.published).length],
     ['Drafts', projects.filter(project => !project.published).length], ['Featured', projects.filter(project => project.featured && project.published).length],
@@ -217,12 +230,12 @@ export default function AdminApp() {
         </>}
 
         {tab === 'projects' && (editor ? <ProjectEditor key={editor.id} project={editor} isNew={!data.projects.some(project => project.id === editor.id)} storage={storage} uploadLimits={status.uploadLimits} onSave={saveProject} onCancel={() => setEditor(null)} /> : <section className="admin-panel admin-project-panel">
-          <div className="admin-project-toolbar"><div className="admin-filter-tabs" role="group" aria-label="Filter projects">{(['all', 'published', 'draft'] as const).map(value => <button type="button" key={value} className={filter === value ? 'is-active' : ''} aria-pressed={filter === value} onClick={() => setFilter(value)}>{value === 'all' ? 'All projects' : value === 'draft' ? 'Drafts' : 'Published'}</button>)}</div><p className="admin-hint">Use Move up and Move down to set the display order.</p></div>
-          {filtered.length ? <div className="admin-project-list">{filtered.map(project => { const index = projects.findIndex(item => item.id === project.id); const cover = project.thumbnail || project.image; return <article className="admin-project-row" key={project.id}>
+          <div className="admin-project-toolbar"><div className="admin-project-filter-controls"><label className="admin-order-select"><span>Arrange in</span><select value={orderCategory} onChange={event => { setOrderCategory(event.target.value as 'all' | Category); setNotice(''); }} disabled={busy}><option value="all">All projects / homepage</option>{categories.map(category => <option key={category} value={category}>{category}</option>)}</select></label><div className="admin-filter-tabs" role="group" aria-label="Filter projects">{(['all', 'published', 'draft'] as const).map(value => <button type="button" key={value} className={filter === value ? 'is-active' : ''} aria-pressed={filter === value} onClick={() => setFilter(value)} disabled={busy}>{value === 'all' ? 'All projects' : value === 'draft' ? 'Drafts' : 'Published'}</button>)}</div></div><p className="admin-hint">{orderCategory === 'all' ? 'Set the All Projects list and homepage order. Selected work uses only featured projects when you have any. Each category can have its own arrangement.' : `Set the order within ${orderCategory}. Other categories are unchanged.`} Changes save immediately. Move up and down follow the visible list; Move to first puts the project first in this arrangement. Positions include drafts, which stay private.</p></div>
+          {filtered.length ? <div className="admin-project-list" aria-busy={busy}>{filtered.map((project, visibleIndex) => { const index = arranged.findIndex(item => item.id === project.id); const cover = project.thumbnail || project.image; return <article className="admin-project-row" key={project.id}>
             <button type="button" className="admin-project-image admin-project-preview-trigger" onClick={() => setPreview(project)} disabled={!project.video && !project.image} aria-label={`Preview ${project.title}`}>{cover ? <img src={cover.url} alt="" /> : <Film size={28} />}</button>
-            <div className="admin-project-information"><div className="admin-project-badges"><span className={`admin-badge ${project.published ? 'admin-badge-published' : ''}`}>{project.published ? 'Published' : 'Draft'}</span>{project.featured && <span className="admin-badge">Featured</span>}{data.profile.showreelProjectId === project.id && <span className="admin-badge">Showreel</span>}</div><h2>{project.title}</h2><p>{project.category}{project.date ? ` · ${formatDate(project.date)}` : ''}</p>{!project.video && !project.image && <span className="admin-hint">A video or image has not been added yet.</span>}</div>
-            <div className="admin-project-controls"><div><button type="button" className="admin-button admin-button-secondary" onClick={() => { setEditor(project); setError(''); }}>Edit project</button><button type="button" className="admin-text-button" onClick={() => setPreview(project)} disabled={!project.video && !project.image}>Preview work</button><button type="button" className="admin-text-button" onClick={() => void changePublished(project)} disabled={busy}>{project.published ? 'Unpublish' : 'Publish'}</button></div><div className="admin-project-secondary-controls"><button type="button" onClick={() => void moveProject(project.id, -1)} disabled={busy || index === 0}>Move up</button><button type="button" onClick={() => void moveProject(project.id, 1)} disabled={busy || index === projects.length - 1}>Move down</button><button type="button" className="admin-danger-text" onClick={() => void deleteProject(project)} disabled={busy}>Delete</button></div></div>
-          </article>; })}</div> : <div className="admin-empty admin-empty-large"><Film size={30} /><h2>{filter === 'all' ? 'Your next project starts here.' : `No ${filter === 'draft' ? 'draft' : 'published'} projects.`}</h2><p>{filter === 'all' ? 'Upload a video or image and add the story behind your work.' : 'Choose another filter or add a new project.'}</p><button className="admin-button admin-button-primary" type="button" onClick={newProject}><Plus size={17} />Add project</button></div>}
+            <div className="admin-project-information"><div className="admin-project-badges"><span className="admin-badge admin-badge-position">Position {index + 1}</span><span className={`admin-badge ${project.published ? 'admin-badge-published' : ''}`}>{project.published ? 'Published' : 'Draft'}</span>{project.featured && <span className="admin-badge">Featured</span>}{data.profile.showreelProjectId === project.id && <span className="admin-badge">Showreel</span>}</div><h2>{project.title}</h2><p>{getProjectCategories(project).join(' · ')}{project.date ? ` · ${formatDate(project.date)}` : ''}</p>{!project.video && !project.image && <span className="admin-hint">A video or image has not been added yet.</span>}</div>
+            <div className="admin-project-controls"><div><button type="button" className="admin-button admin-button-secondary" onClick={() => { setEditor(project); setError(''); }} disabled={busy}>Edit project</button><button type="button" className="admin-text-button" onClick={() => setPreview(project)} disabled={!project.video && !project.image}>Preview work</button><button type="button" className="admin-text-button" onClick={() => void changePublished(project)} disabled={busy}>{project.published ? 'Unpublish' : 'Publish'}</button></div><div className="admin-project-secondary-controls"><button type="button" onClick={() => void moveProject(project.id, 'first')} disabled={busy || index === 0} aria-label={`Move ${project.title} to first in ${orderCategory === 'all' ? 'all projects' : orderCategory}`}>Move to first</button><button type="button" onClick={() => void moveProject(project.id, -1)} disabled={busy || visibleIndex === 0} aria-label={`Move ${project.title} up`}>Move up</button><button type="button" onClick={() => void moveProject(project.id, 1)} disabled={busy || visibleIndex === filtered.length - 1} aria-label={`Move ${project.title} down`}>Move down</button><button type="button" className="admin-danger-text" onClick={() => void deleteProject(project)} disabled={busy}>Delete</button></div></div>
+          </article>; })}</div> : <div className="admin-empty admin-empty-large"><Film size={30} /><h2>{!projects.length ? 'Your next project starts here.' : 'No projects in this view.'}</h2><p>{!projects.length ? 'Upload a video or image and add the story behind your work.' : 'Choose another category or publication filter, or add a new project.'}</p><button className="admin-button admin-button-primary" type="button" onClick={newProject}><Plus size={17} />Add project</button></div>}
         </section>)}
 
         {tab === 'profile' && <ProfileEditor profile={data.profile} projects={projects} storage={storage} uploadLimits={status.uploadLimits} onSave={saveProfile} />}

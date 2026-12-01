@@ -7,11 +7,15 @@ import { initialData } from './seed';
 import type { Media, PortfolioData, Profile, Project, PublicData } from './types';
 import { HttpError } from './http';
 import { isPublicProject, projectHasPublicMediaReference } from './project-media';
+import { getProjectCategories, orderedProjects } from './project-organization';
 export function mediaKey(media: Media) { return createHash('sha256').update(media.publicId ?? media.url).digest('hex').slice(0, 40); }
 export function presentMedia(media: Media | null): Media | null {
   return media?.kind === 'upload' ? { ...media, url: `/api/media/${mediaKey(media)}` } : media;
 }
-function presentProject(project: Project): Project { return { ...project, video: presentMedia(project.video), image: presentMedia(project.image ?? null), thumbnail: presentMedia(project.thumbnail) }; }
+function presentProject(project: Project): Project {
+  const categories = getProjectCategories(project);
+  return { ...project, category: categories[0], categories, video: presentMedia(project.video), image: presentMedia(project.image ?? null), thumbnail: presentMedia(project.thumbnail) };
+}
 function presentProfile(profile: Profile): Profile { return { ...profile, cv: presentMedia(profile.cv), photo: presentMedia(profile.photo) }; }
 export async function readData(): Promise<PortfolioData> {
   if (firebaseConfigured()) {
@@ -27,7 +31,7 @@ export async function getAdminData(): Promise<PortfolioData> {
 }
 export const getPublicData = cache(async (): Promise<PublicData> => {
   const data = await readData();
-  const projects = data.projects.filter(isPublicProject).sort((a, b) => a.order - b.order).map(presentProject);
+  const projects = orderedProjects(data.projects.filter(isPublicProject)).map(presentProject);
   const profile = presentProfile(data.profile);
   if (!projects.some(p => p.id === profile.showreelProjectId && p.video)) profile.showreelProjectId = null;
   return { profile, projects };

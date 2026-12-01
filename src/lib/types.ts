@@ -14,6 +14,7 @@ export type Media = {
 };
 export type Project = {
   id: string; title: string; slug: string; description: string; category: Category;
+  categories?: Category[]; categoryOrder?: Partial<Record<Category, number>>;
   tools: string[]; date: string; client: string; credits: string;
   video: Media | null; image: Media | null; thumbnail: Media | null;
   published: boolean; featured: boolean; order: number; createdAt: string; updatedAt: string;

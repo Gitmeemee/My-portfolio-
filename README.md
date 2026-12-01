@@ -34,12 +34,17 @@ The private dashboard lets the owner:
 - Open **Preview work**, or select a project's cover, to preview saved media without publishing a draft (included in this release; deployed interaction still needs checking).
 - Upload MP4 videos or JPG, PNG and WebP artwork as projects, plus optional covers, a profile photo and a PDF CV.
 - Use YouTube or Vimeo links instead of uploading a video.
-- Categorise projects, add descriptions and credits, choose featured work and change display order.
+- Select several categories for one project, add descriptions and credits, and choose featured work. One uploaded file is shared across its selected categories.
+- Choose **Arrange in** on the Projects screen, then use **Move to first**, **Move up** or **Move down** to set each category's order. Moves save immediately.
 - Select a published video as the homepage showreel. Image projects do not become showreels.
 - Update the profile, experience, qualifications, skills, tools and contact information.
 - Correct page headings, introductions, service descriptions, homepage artwork text and footer copy through the **Site text** tab.
 
 Published changes are read dynamically by the public website, so adding a project does not require a new deployment or change the portfolio URL. An empty project cannot be published.
+
+To place a video in both **AI Video Production** and **Video Editing**, open **Edit project**, check both under **Categories**, then **Save and publish**. The video appears in both category filters and once in **All Projects**; it does not need another upload. Select at least one category.
+
+Each category has its own arrangement. **All projects / homepage** controls the overall portfolio and homepage Selected work order; when featured work exists, the homepage selects only featured projects. The homepage showreel is chosen separately in Profile & CV. Existing single-category projects remain compatible and keep their category until you edit them. Drafts stay private; admin position numbers include drafts. Publication filters change which rows you see: up/down moves follow that visible list, while **Move to first** places the project first in the entire selected arrangement.
 
 This version supports up to 150 projects. Online profile, project metadata and recent activity are kept below 750 KB in the Firestore document; videos and images are stored separately. A larger catalogue can move to per-project database documents without changing the public portfolio URL.
 

@@ -81,6 +81,9 @@ Checked interaction and upload items in this section refer to the isolated local
 
 ## Production services
 
+- [ ] Save one project with multiple categories and confirm it appears once under each selected public filter and once in All Projects.
+- [ ] Use Arrange in and Move to first/up/down on a phone; confirm each category's order persists independently of the overall order and other categories.
+- [ ] Verify Published/Drafts filters keep hidden rows stable during up/down moves and that Move to first targets the entire selected arrangement.
 - [x] Connect the intended Firebase project and enable Google/Email sign-in.
 - [x] Create the owner Firebase user and configure its exact UID.
 - [x] Observe enabled Google and owner email/password controls in the live admin sign-in UI.

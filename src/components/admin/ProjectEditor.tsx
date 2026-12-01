@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ImagePlus, LoaderCircle, Save } from 'lucide-react';
-import { categories, type Media, type Project, type UploadStorage } from '@/lib/types';
+import { categories, type Category, type Media, type Project, type UploadStorage } from '@/lib/types';
+import { getProjectCategories } from '@/lib/project-organization';
 import { Field, UploadField } from './Fields';
 import { uploadFile } from './api';
 import { createVideoThumbnail } from './video-thumbnail';
@@ -20,7 +21,7 @@ function linkedVideo(url: string): Media {
 }
 
 export default function ProjectEditor({ project, isNew, storage, uploadLimits, onSave, onCancel }: { project: Project; isNew: boolean; storage: UploadStorage; uploadLimits?: UploadLimits; onSave: (project: Project) => Promise<void>; onCancel: () => void }) {
-  const [draft, setDraft] = useState<Project>(structuredClone(project));
+  const [draft, setDraft] = useState<Project>(() => ({ ...structuredClone(project), categories: getProjectCategories(project) }));
   const [mediaType, setMediaType] = useState<'video' | 'image'>(project.image && !project.video ? 'image' : 'video');
   const [source, setSource] = useState<'upload' | 'link'>(project.video && project.video.kind !== 'upload' ? 'link' : 'upload');
   const [link, setLink] = useState(project.video && project.video.kind !== 'upload' ? project.video.url : '');
@@ -37,6 +38,13 @@ export default function ProjectEditor({ project, isNew, storage, uploadLimits, o
   const uploadBusy = useCallback((value: boolean) => setUploads(count => Math.max(0, count + (value ? 1 : -1))), []);
   useEffect(() => () => thumbnailAbort.current?.abort(), []);
   function update<K extends keyof Project>(key: K, value: Project[K]) { setDraft(current => ({ ...current, [key]: value })); }
+  function toggleCategory(category: Category) {
+    setDraft(current => {
+      const selected = current.categories ?? getProjectCategories(current);
+      const next = selected.includes(category) ? selected.filter(item => item !== category) : [...selected, category];
+      return { ...current, categories: next, category: next[0] ?? current.category };
+    });
+  }
   async function generateThumbnail() {
     if (!draft.video || draft.video.kind !== 'upload' || thumbnailBusy) return;
     const controller = new AbortController();
@@ -65,6 +73,7 @@ export default function ProjectEditor({ project, isNew, storage, uploadLimits, o
       const image = mediaType === 'image' ? draft.image : null;
       if (published && !video && !image) throw new Error('Add a video or image before publishing this project.');
       if (!draft.title.trim()) throw new Error('Enter a project title.');
+      if (!draft.categories?.length) throw new Error('Choose at least one category for this project.');
       setBusy(true);
       await onSave({ ...draft, title: draft.title.trim(), video, image, tools: tools.split(',').map(tool => tool.trim()).filter(Boolean), published });
     } catch (e) { setError(e instanceof Error ? e.message : 'This project could not be saved.'); }
@@ -75,8 +84,8 @@ export default function ProjectEditor({ project, isNew, storage, uploadLimits, o
     <form onSubmit={submit}>
       <fieldset disabled={busy}>
         <div className="admin-form-grid">
-          <Field label="Project title"><input value={draft.title} onChange={event => update('title', event.target.value)} maxLength={160} required /></Field>
-          <Field label="Category"><select value={draft.category} onChange={event => update('category', event.target.value as Project['category'])}>{categories.map(category => <option key={category}>{category}</option>)}</select></Field>
+          <div className="admin-span-full"><Field label="Project title"><input value={draft.title} onChange={event => update('title', event.target.value)} maxLength={160} required /></Field></div>
+          <fieldset className="admin-category-picker admin-span-full" aria-describedby="project-categories-hint"><legend>Categories</legend><p id="project-categories-hint" className="admin-hint">Choose every category that applies. Your video or image is uploaded once and appears in each selected category.</p><div className="admin-category-options">{categories.map(category => <label key={category} className="admin-category-option"><input type="checkbox" checked={draft.categories?.includes(category) ?? false} onChange={() => toggleCategory(category)} /><span>{category}</span></label>)}</div></fieldset>
           <div className="admin-span-full"><Field label="Description" hint="Describe the idea, your creative contribution and the finished work."><textarea rows={5} value={draft.description} onChange={event => update('description', event.target.value)} maxLength={6000} /></Field></div>
           <Field label="Tools used" hint="Separate tool names with commas."><input value={tools} onChange={event => setTools(event.target.value)} maxLength={2000} placeholder="CapCut, Google Flow" /></Field>
           <Field label="Project date"><input type="date" value={draft.date} onChange={event => update('date', event.target.value)} /></Field>
@@ -87,7 +96,7 @@ export default function ProjectEditor({ project, isNew, storage, uploadLimits, o
           <h3>Project work</h3><p className="admin-section-description">Choose the type of work to display. Each project can feature a video or an image.</p>
           <div className="admin-source-options" role="group" aria-label="Project media type">
             <button type="button" className={mediaType === 'video' ? 'is-active' : ''} aria-pressed={mediaType === 'video'} onClick={() => setMediaType('video')} disabled={uploads > 0}>Video</button>
-            <button type="button" className={mediaType === 'image' ? 'is-active' : ''} aria-pressed={mediaType === 'image'} onClick={() => { setMediaType('image'); if (!draft.video && draft.category === 'AI Video Production') update('category', 'Images & Design'); }} disabled={uploads > 0}>Image</button>
+            <button type="button" className={mediaType === 'image' ? 'is-active' : ''} aria-pressed={mediaType === 'image'} onClick={() => { setMediaType('image'); setDraft(current => !current.video && current.categories?.length === 1 && current.categories[0] === 'AI Video Production' ? { ...current, category: 'Images & Design', categories: ['Images & Design'] } : current); }} disabled={uploads > 0}>Image</button>
           </div>
           {mediaType === 'video' ? <>
           <div className="admin-source-options admin-source-options-secondary" role="group" aria-label="Video source">
