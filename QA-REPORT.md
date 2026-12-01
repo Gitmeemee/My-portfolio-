@@ -2,24 +2,31 @@
 
 ## Published Cloudinary and project-preview update — 1 December 2026
 
-- All **55 unit tests** and TypeScript validation passed for the integrated update. Vercel's production cloud build also passed in **41 seconds**. The new tests use metadata and pure upload helpers; no Cloudinary media upload, migration or playback test was performed. No local production build was run for this update. Account API checks are recorded separately below.
+- All **55 unit tests** and TypeScript validation passed for the integrated update. Vercel's production cloud build also passed in **41 seconds**. The new tests use metadata and pure upload helpers; no Cloudinary media upload, migration or playback test was performed during release validation. The owner's subsequent real upload is recorded separately below. No local production build was run for this update.
 - Source now supports signed, direct browser video uploads in 20 MB chunks, progress and cancellation, final-response validation and signature refresh for the same reserved destination. The server persists four-hour upload intents, verifies completion against the actual authenticated Cloudinary asset and rejects mismatched metadata.
 - Account limits are read through Cloudinary's Admin API, cached for five minutes and capped at the application's 500 MB video ceiling. A missing or failed limit lookup falls back to 100 MB for video; images and PDFs remain at most 10 MB. A 500 MB upload is supported only when the connected account allows it. Chunking does not bypass Cloudinary's Free-plan 100 MB cap. No paid plan or paid feature was enabled.
 - The release adds a saved-media preview from the admin project cover and **Preview work**, with video controls, retry/error states, an original-file link and draft/public status. Opening a preview does not publish work. The updated preview has not been verified in a deployed browser.
-- The media route now handles missing Cloudinary configuration, fetch failures and invalid/unsatisfiable ranges explicitly. The public uploaded-video player provides an unavailable/retry state. Source and unit checks do not establish successful real Cloudinary delivery or seeking.
+- The media route now handles missing Cloudinary configuration, fetch failures and invalid/unsatisfiable ranges explicitly. The public uploaded-video player provides an unavailable/retry state. Source and unit checks alone do not establish successful real Cloudinary delivery or seeking; subsequent public range checks are recorded below.
 - The owner successfully signed in to the existing Cloudinary account. With explicit approval, its existing key was saved securely in ignored local settings and Vercel production settings, preserving Firebase and Blob configuration. No new key or paid plan was created, and no GitHub OAuth email grant was used. No credentials are recorded here.
 - Read-only Cloudinary API ping and usage checks succeeded. The account reports **Free**, with `video_max_size_bytes: 104857600` and image/raw limits of `10485760` bytes. Its actual current video cap is **100 MB**. The dynamic application ceiling of 500 MB does not increase this account allowance.
 - Vercel production candidate **`dpl_GscC4kSVk7zPVehsfhfQjnuNSYB3`**, built from source **`a44344b`** (implementation commit `1d407b5`), reached **READY**. Its **10 staged HTTP checks passed**, and this exact deployment was promoted successfully to **https://utibepaul.vercel.app**.
 - The public alias passed **14 HTTP checks without authentication or a deployment-protection bypass**: six HTML pages returned 200; the public API returned 200 with all eight published projects; admin status reported Firebase configured and Cloudinary selected; anonymous and forged-session admin-data requests returned 401; all four anonymous mutation/signing/completion requests returned 401, including the new Cloudinary sign and completion endpoints.
 - The final owner-preview browser check was blocked by automatic review reporting a **usage limit before `/admin` was opened**. This was a tooling limit, not an unsafe-action determination or an observed application failure. The deployed preview modal, uploader appearance and playback were not visually observed after deployment.
-- Real Cloudinary upload, playback, seeking, draft access, publication and unpublication remain **unverified**. No temporary cloud media was created, uploaded, migrated or deleted, and no paid plan was enabled.
+- The owner's first real Cloudinary upload, saved published reference and public byte-range delivery are verified below. Browser playback/audio decoding, interactive seeking, draft access and unpublication remain **unverified**. No temporary cloud media was created, uploaded, migrated or deleted, and no paid plan was enabled.
+
+### First real Cloudinary replacement — 1 December 2026
+
+- After the owner reported uploading a video, read-only Firestore and Cloudinary checks found one registered Cloudinary video attached to the published **AI Personal Introduction** project. Its saved size and provider size both equal **42,376,475 bytes**, its format is MP4 and its delivery type is authenticated.
+- The public project at **https://utibepaul.vercel.app/portfolio/ai-personal-introduction** returned HTTP 200 without authentication.
+- The public media route returned HTTP 206 and `video/mp4` for all three bounded requests, with exact `Content-Range` and body lengths: `0–65535/42376475` (65,536 bytes, valid MP4 `ftyp` header), suffix `42310939–42376474/42376475` (65,536 bytes), and `100000–100127/42376475` (128 bytes). No full video download was performed.
+- Verification did not change projects, publication settings or stored assets, and created no owner session or test upload. These results establish the saved replacement and public range delivery; browser frame/audio decoding, interactive seeking and the deployed admin preview were not observed.
 
 ### Existing production videos: read-only diagnosis
 
 - The portfolio contains **eight published projects** and **nine registered video uploads**. These records were preserved; no project content, stored original or publication setting was changed during diagnosis.
 - Vercel's store metadata reports a private Blob store with **BillingStateInactive**, nine blobs and approximately **1.03 GB** stored. An authenticated SDK request for the first 64 bytes returned HTTP 403, while the public media endpoint returned HTTP 502. This establishes a current storage-access failure; the earlier successful configuration and page checks did not test this condition.
 - The earlier admin project-list thumbnail was a noninteractive element, separately explaining why selecting it did not open a preview. The published update adds the preview controls described above; their deployed interaction remains unverified.
-- The owner's original videos are on their phone, not available as laptop files. Migration from the inactive store cannot proceed while Blob reads are denied. The owner must upload phone originals within the connected 100 MB video limit and replace the media on the existing projects. No transfer, deletion or restoration of Blob bytes has been performed; the existing blocked Blob references remain.
+- The owner's original videos are on their phone, not available as laptop files. Migration from the inactive store cannot proceed while Blob reads are denied. The owner has replaced **AI Personal Introduction**; the remaining projects need phone originals within the connected 100 MB video limit. No transfer, deletion or restoration of Blob bytes has been performed; remaining blocked Blob references and original stored assets are preserved.
 
 The sections below are historical checks of earlier releases. Their passing HTTP/configuration results are not evidence that current media playback works; the Cloudinary release's actual checks and remaining limits are recorded above.
 
@@ -75,12 +82,12 @@ These checks used an isolated local workspace before the newer image/site-text/B
 
 ## Remaining owner verification
 
-- Deployment, promotion, public-alias HTTP checks, account connection and the Free plan's actual 100 MB video allowance are verified. Complete the owner browser and real media checks below.
+- Deployment, promotion, public-alias HTTP checks, account connection, the Free plan's actual 100 MB video allowance and the first real replacement's registered upload and public byte-range delivery are verified. Complete the owner browser checks below.
 - Open the deployed preview from the admin cover and **Preview work** button; verify keyboard dismissal, focus return, retry states and phone layout.
-- Upload an original from the owner's phone to Cloudinary, replace the video on an existing project and verify draft privacy, publication, playback, seek ranges and unpublication from a signed-out browser.
+- Verify browser playback, sound and interactive seeking for **AI Personal Introduction**, then replace remaining blocked videos from the owner's phone. Verify draft privacy and unpublication from a signed-out browser when the owner is ready to change those settings.
 - Check the updated mobile editor, profile/site-text corrections, portrait and PDF CV upload.
 - Confirm Cloudinary's Free-account PDF/archive delivery setting before claiming working CV delivery; no PDF delivery test has passed.
 - Optional Resend sender configuration, or continued use of the tested email-app fallback.
 - Confirm the existing project metadata and order remain intact after replacing the blocked media references. A fresh seed's two draft names do not describe the current production catalogue.
 
-Production administration fails closed when its owner configuration is absent. No private credentials or QA account are committed. Dashboard content updates use the same public portfolio URL. Existing published records are present; successful Cloudinary replacement and playback remain to be verified.
+Production administration fails closed when its owner configuration is absent. No private credentials or QA account are committed. Dashboard content updates use the same public portfolio URL. The first Cloudinary replacement is saved, published and serving correct byte ranges; browser playback and the remaining replacements still need verification.
