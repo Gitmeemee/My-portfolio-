@@ -2,14 +2,30 @@
 
 Use this checklist to record observed results. Unticked items are pending verification; the presence of source code does not establish a passing check.
 
-The owner completed the latest local build with Next.js 16.4.6. Production deployment `dpl_A1cwKH9U2xmW1Wckdus6Ua4j2KT9`, built from `a1d3e62`, was promoted to `https://utibepaul.vercel.app` after the candidate passed 12 HTTP checks. The public alias passed the same checks without authentication or a bypass. Earlier local workflow checks are identified below; they do not establish that the updated production upload workflow has passed.
+The Cloudinary and project-preview update is implemented locally and has not been connected or deployed. All 55 unit tests and TypeScript validation passed; real Cloudinary upload and playback remain pending. The existing public portfolio is `https://utibepaul.vercel.app`. Its eight published projects and nine registered video uploads are preserved, but the private Blob store is inactive and media reads fail. The owner needs to re-upload phone originals after Cloudinary connection. Historical deployment and local-workflow checks below do not establish that this update is live or that current playback works.
+
+## Pending Cloudinary release
+
+- [x] Implement signed browser video chunks, progress/cancellation and same-destination signature refresh.
+- [x] Implement stored upload intents and exact completion verification against authenticated Cloudinary metadata.
+- [x] Read and clamp account limits in source: at most 500 MB per video, with 100 MB fallback; at most 10 MB for images and PDFs. Chunking does not raise the account's allowance.
+- [x] Implement clickable project covers, **Preview work**, draft status and retry/error controls without publishing content.
+- [x] Run all 55 unit tests and TypeScript validation successfully; the new checks are metadata/helper tests without cloud writes.
+- [x] Diagnose current failure through read-only checks: Blob `BillingStateInactive`, nine blobs, approximately 1.03 GB; private read HTTP 403 and public media HTTP 502.
+- [ ] Complete owner sign-in to the existing Cloudinary account and save credentials securely in ignored local settings and Vercel production secrets.
+- [ ] Confirm the connected account's actual limits; do not assume 500 MB is available or enable a paid plan.
+- [ ] Deploy the prepared update and verify its public alias and owner-only endpoint guards.
+- [ ] Verify the new preview controls, cancellation/retry behavior and keyboard/phone layout in the deployed browser.
+- [ ] Upload a phone original, replace an existing project's blocked video and verify playback/seeking and signed-out publication/unpublication.
+- [ ] Verify a real Cloudinary draft remains private, then test image and PDF delivery.
+- [ ] Confirm existing project descriptions, order and publication settings remain intact. No Blob migration or deletion has been performed.
 
 ## Build and configuration
 
 - [x] Install dependencies successfully and retain the lockfile.
 - [x] Run `npm run typecheck` without errors.
-- [x] Run `npm test` and resolve any failures (41 passed, including the 500 MB video boundary).
-- [x] Build the latest admin version successfully (owner-run build, Next.js 16.4.6).
+- [x] Run `npm test` and resolve any failures (55 passed, including Cloudinary validation and chunk helper checks).
+- [x] Build the earlier released admin version successfully (owner-run build, Next.js 16.4.6); this predates the pending Cloudinary update.
 - [x] Run `npm run check:config -- --production` for the intended settings.
 - [x] Verify `.env.local`, service credentials and `.local/` are excluded from source control (archive is built from tracked files).
 
@@ -28,7 +44,7 @@ The owner completed the latest local build with Next.js 16.4.6. Production deplo
 
 ## Owner workflow — earlier isolated local baseline
 
-Checked interaction and upload items in this section refer to the isolated local QA described in `QA-REPORT.md`. Actual owner sign-in and uploads through the updated production UI remain pending.
+Checked interaction and upload items in this section refer to the isolated local QA described in `QA-REPORT.md`. They do not establish the pending Cloudinary flow. Production records now contain the owner's work, but its current Blob media cannot be read.
 
 - [x] Enable explicit local mode and create the initial owner password with no default credentials (isolated QA account).
 - [x] Confirm later local sign-ins require the chosen password.
@@ -54,8 +70,8 @@ Checked interaction and upload items in this section refer to the isolated local
 - [ ] Verify rejection of expired or revoked Firebase owner sessions.
 - [ ] A Firebase user outside `ADMIN_UIDS` is denied administration.
 - [x] Mutations from an unrelated origin are rejected.
-- [x] Confirm draft filtering in isolated local QA and shared public-data helpers; the production public API also returned zero published projects.
-- [x] Confirm draft media is denied anonymously in isolated local QA; repeat with the owner's first real production draft.
+- [x] Confirm draft filtering in isolated local QA and shared public-data helpers; the earlier release's production public API returned zero published projects. Current production has eight published projects.
+- [x] Confirm draft media is denied anonymously in isolated local QA; repeat with a real Cloudinary draft after deployment.
 - [x] Verify `/admin` HTML includes `noindex`, and admin paths are excluded from robots and sitemap.
 - [ ] Verify private/no-store response headers on the production admin pages and APIs.
 - [x] Deploy the deny-all browser Firestore rules and confirm unsigned reads are denied.
@@ -69,7 +85,8 @@ Checked interaction and upload items in this section refer to the isolated local
 - [x] Observe enabled Google and owner email/password controls in the live admin sign-in UI.
 - [x] Confirm the owner's existing authenticated session opens the updated live workspace and displays its 500 MB video limit.
 - [x] Set the limited server identity's credentials securely.
-- [x] Connect private Vercel Blob storage and verify read-only access.
+- [x] Connect private Vercel Blob storage and read store metadata; the store currently reports an inactive billing state and private media reads fail.
+- [ ] Connect the existing Cloudinary account and verify real authenticated upload/delivery.
 - [ ] Verify real private video, image and PDF upload/delivery after deployment.
 - [ ] Review storage, delivery and hosting allowances before enabling any paid services.
 - [ ] Verify a real production upload, playback, publication and unpublication.
@@ -83,12 +100,12 @@ Checked interaction and upload items in this section refer to the isolated local
 - [ ] Optional: connect a Git repository for automatic deployments (this release used Vercel CLI).
 - [x] Set production environment variables and the final `NEXT_PUBLIC_SITE_URL`.
 - [x] Add the final domain to Firebase Authentication’s authorised domains.
-- [x] Deploy the exact production candidate successfully and pass its 12 HTTP checks.
-- [x] Promote the verified deployment and pass the same 12 checks at `https://utibepaul.vercel.app` without authentication or a bypass.
+- [x] Deploy the earlier production candidate successfully and pass its 12 HTTP checks; this predates the pending Cloudinary update.
+- [x] Promote the earlier verified deployment and pass the same 12 checks at `https://utibepaul.vercel.app` without authentication or a bypass.
 - [x] Confirm the requested `utibepaul.vercel.app` address is the public portfolio alias.
 - [x] Open the live homepage and admin sign-in UI in a signed-out in-app browser.
 - [x] Verify anonymous admin-data and empty project/upload-signing requests return HTTP 401; forged admin-data requests also return HTTP 401.
-- [x] Inspect the released deployment's preceding 30-minute log window: zero error/fatal records, with no further result page.
+- [x] Inspect the earlier release's preceding 30-minute log window: zero error/fatal records, with no further result page. This historical scan does not describe the current media failure.
 - [ ] Verify a real published video/image and its playback or delivery from a signed-out browser.
 - [ ] Verify the owner can upload work from a phone as well as a laptop.
 - [ ] Confirm routine dashboard updates preserve the recruiter URL.
