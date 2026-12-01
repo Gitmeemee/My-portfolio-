@@ -1,4 +1,5 @@
 import type { SiteContent } from './site-content';
+import type { UploadLimits } from './upload-policy';
 export const categories = ['AI Video Production', 'Commercial Advertising', 'Cinematic Films', 'Brand Storytelling', 'Video Editing', 'Documentaries', 'Images & Design'] as const;
 export type Category = typeof categories[number];
 export type UploadStorage = 'blob' | 'cloudinary' | 'local' | 'unconfigured';
@@ -9,7 +10,7 @@ export type Media = {
   resourceType?: 'video' | 'image' | 'raw';
   format?: string;
   deliveryType?: 'authenticated';
-  storageProvider?: 'blob';
+  storageProvider?: 'blob' | 'cloudinary';
 };
 export type Project = {
   id: string; title: string; slug: string; description: string; category: Category;
@@ -30,4 +31,4 @@ export type Profile = {
 export type Activity = { id: string; message: string; at: string };
 export type PortfolioData = { profile: Profile; projects: Project[]; activity: Activity[] };
 export type PublicData = { profile: Profile; projects: Project[] };
-export type AdminStatus = { authenticated: boolean; configured: boolean; mode: 'local' | 'firebase' | 'unconfigured'; cloudinary: boolean; storage?: UploadStorage; firebase?: { apiKey: string; authDomain: string; projectId: string; appId: string } };
+export type AdminStatus = { authenticated: boolean; configured: boolean; mode: 'local' | 'firebase' | 'unconfigured'; cloudinary: boolean; storage?: UploadStorage; uploadLimits?: UploadLimits; firebase?: { apiKey: string; authDomain: string; projectId: string; appId: string } };

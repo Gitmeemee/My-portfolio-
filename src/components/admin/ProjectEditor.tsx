@@ -6,6 +6,7 @@ import { categories, type Media, type Project, type UploadStorage } from '@/lib/
 import { Field, UploadField } from './Fields';
 import { uploadFile } from './api';
 import { createVideoThumbnail } from './video-thumbnail';
+import type { UploadLimits } from '@/lib/upload-policy';
 
 function linkedVideo(url: string): Media {
   const parsed = new URL(url);
@@ -18,7 +19,7 @@ function linkedVideo(url: string): Media {
   throw new Error('Use a YouTube or Vimeo video link, or upload an MP4.');
 }
 
-export default function ProjectEditor({ project, isNew, storage, onSave, onCancel }: { project: Project; isNew: boolean; storage: UploadStorage; onSave: (project: Project) => Promise<void>; onCancel: () => void }) {
+export default function ProjectEditor({ project, isNew, storage, uploadLimits, onSave, onCancel }: { project: Project; isNew: boolean; storage: UploadStorage; uploadLimits?: UploadLimits; onSave: (project: Project) => Promise<void>; onCancel: () => void }) {
   const [draft, setDraft] = useState<Project>(structuredClone(project));
   const [mediaType, setMediaType] = useState<'video' | 'image'>(project.image && !project.video ? 'image' : 'video');
   const [source, setSource] = useState<'upload' | 'link'>(project.video && project.video.kind !== 'upload' ? 'link' : 'upload');
@@ -44,7 +45,7 @@ export default function ProjectEditor({ project, isNew, storage, onSave, onCance
     try {
       const file = await createVideoThumbnail(draft.video.url, controller.signal);
       setThumbnailStage('upload');
-      const media = await uploadFile(file, 'thumbnail', storage, setThumbnailProgress, controller.signal);
+      const media = await uploadFile(file, 'thumbnail', storage, setThumbnailProgress, controller.signal, uploadLimits?.thumbnail);
       update('thumbnail', media); setThumbnailMessage('Thumbnail created from your video. Save the project to keep this change.');
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') setThumbnailMessage('Thumbnail creation cancelled.');
@@ -93,14 +94,14 @@ export default function ProjectEditor({ project, isNew, storage, onSave, onCance
             <button type="button" className={source === 'upload' ? 'is-active' : ''} aria-pressed={source === 'upload'} onClick={() => setSource('upload')} disabled={uploads > 0}>Upload MP4</button>
             <button type="button" className={source === 'link' ? 'is-active' : ''} aria-pressed={source === 'link'} onClick={() => setSource('link')} disabled={uploads > 0}>YouTube or Vimeo</button>
           </div>
-          {source === 'upload' ? <UploadField label="Project video" purpose="video" value={draft.video?.kind === 'upload' ? draft.video : null} onChange={media => update('video', media)} storage={storage} onBusyChange={uploadBusy} disabled={thumbnailBusy} /> : <Field label="Video URL"><input type="url" value={link} onChange={event => setLink(event.target.value)} maxLength={2000} placeholder="https://www.youtube.com/watch?v=…" /></Field>}
-          </> : <UploadField label="Project image" purpose="image" value={draft.image} onChange={media => update('image', media)} storage={storage} onBusyChange={uploadBusy} />}
+          {source === 'upload' ? <UploadField label="Project video" purpose="video" value={draft.video?.kind === 'upload' ? draft.video : null} onChange={media => update('video', media)} storage={storage} uploadLimits={uploadLimits} onBusyChange={uploadBusy} disabled={thumbnailBusy} /> : <Field label="Video URL"><input type="url" value={link} onChange={event => setLink(event.target.value)} maxLength={2000} placeholder="https://www.youtube.com/watch?v=…" /></Field>}
+          </> : <UploadField label="Project image" purpose="image" value={draft.image} onChange={media => update('image', media)} storage={storage} uploadLimits={uploadLimits} onBusyChange={uploadBusy} />}
         </div>
         <div className="admin-form-section">
           <h3>Presentation</h3>
           <div className="admin-form-grid">
             <div>
-              <UploadField label={mediaType === 'image' ? 'Cover image (optional)' : 'Project thumbnail (optional)'} purpose="thumbnail" value={draft.thumbnail} onChange={media => update('thumbnail', media)} storage={storage} onBusyChange={uploadBusy} disabled={thumbnailBusy} />
+              <UploadField label={mediaType === 'image' ? 'Cover image (optional)' : 'Project thumbnail (optional)'} purpose="thumbnail" value={draft.thumbnail} onChange={media => update('thumbnail', media)} storage={storage} uploadLimits={uploadLimits} onBusyChange={uploadBusy} disabled={thumbnailBusy} />
               {mediaType === 'image' && <p className="admin-hint">Your project image is used as its cover unless you upload a separate one.</p>}
               {mediaType === 'video' && source === 'upload' && draft.video?.kind === 'upload' && <div className="admin-thumbnail-generation">
                 <button type="button" className="admin-button admin-button-secondary" onClick={() => void generateThumbnail()} disabled={thumbnailBusy || uploads > 0 || storage === 'unconfigured'}>

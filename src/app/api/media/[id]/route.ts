@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import path from 'node:path';
 import { authenticated } from '@/lib/auth';
-import { cloud } from '@/lib/cloudinary';
+import { cloud, cloudinaryConfigured } from '@/lib/cloudinary';
 import { dataDirectory, localEnabled } from '@/lib/local-store';
 import { getUpload, publiclyReferenced } from '@/lib/repository';
 import { getPrivateBlob } from '@/lib/vercel-blob';
@@ -55,9 +55,16 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     return new Response(Readable.toWeb(createReadStream(filename, { start, end })) as ReadableStream, { status, headers });
   }
   // Stream authenticated Cloudinary media without exposing a permanent signed CDN URL.
+  if (!cloudinaryConfigured()) return new Response('Media storage is not connected', { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
+  let selectedRange;
+  try { selectedRange = parseByteRange(range, record.bytes); }
+  catch { return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${record.bytes}`, 'Cache-Control': 'private, no-store' } }); }
   const url = cloud().url(record.media.publicId!, { resource_type: record.media.resourceType, type: 'authenticated', sign_url: true, secure: true, ...(record.media.resourceType === 'raw' ? {} : { format: record.media.format }) });
-  const response = await fetch(url, { headers: range ? { Range: range } : {}, cache: 'no-store', signal: request.signal });
-  if (!response.ok && response.status !== 206) return new Response('Media temporarily unavailable', { status: 502 });
+  let response: Response;
+  try { response = await fetch(url, { headers: selectedRange ? { Range: `bytes=${selectedRange.start}-${selectedRange.end}` } : {}, cache: 'no-store', signal: request.signal }); }
+  catch { return new Response('Media temporarily unavailable', { status: 502, headers: { 'Cache-Control': 'private, no-store' } }); }
+  if (response.status === 416) { await response.body?.cancel(); return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${record.bytes}`, 'Cache-Control': 'private, no-store' } }); }
+  if (!response.ok) { await response.body?.cancel(); return new Response('Media temporarily unavailable', { status: 502, headers: { 'Cache-Control': 'private, no-store' } }); }
   for (const key of ['Content-Length', 'Content-Range']) { const value = response.headers.get(key); if (value) headers[key] = value; }
   return new Response(response.body, { status: response.status, headers });
 }

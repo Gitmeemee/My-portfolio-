@@ -4,8 +4,9 @@ import { useCallback, useState } from 'react';
 import { LoaderCircle, Plus, Save, X } from 'lucide-react';
 import type { Profile, Project, UploadStorage } from '@/lib/types';
 import { Field, UploadField } from './Fields';
+import type { UploadLimits } from '@/lib/upload-policy';
 
-export default function ProfileEditor({ profile, projects, storage, onSave }: { profile: Profile; projects: Project[]; storage: UploadStorage; onSave: (profile: Profile) => Promise<void> }) {
+export default function ProfileEditor({ profile, projects, storage, uploadLimits, onSave }: { profile: Profile; projects: Project[]; storage: UploadStorage; uploadLimits?: UploadLimits; onSave: (profile: Profile) => Promise<void> }) {
   const [draft, setDraft] = useState<Profile>(structuredClone(profile));
   const [skills, setSkills] = useState(profile.skills.join(', '));
   const [busy, setBusy] = useState(false);
@@ -31,8 +32,8 @@ export default function ProfileEditor({ profile, projects, storage, onSave }: { 
           <div className="admin-span-full"><Field label="About me" hint="Use a blank line between paragraphs."><textarea rows={8} value={draft.about} onChange={event => update('about', event.target.value)} maxLength={10000} /></Field></div>
           <Field label="Location"><input value={draft.location} onChange={event => update('location', event.target.value)} maxLength={150} /></Field>
           <Field label="Homepage showreel" hint="Only published projects with a video can be a public showreel."><select value={draft.showreelProjectId || ''} onChange={event => update('showreelProjectId', event.target.value || null)}><option value="">No showreel selected</option>{projects.filter(project => project.published && project.video).map(project => <option key={project.id} value={project.id}>{project.title}</option>)}</select></Field>
-          <UploadField label="Profile photograph" purpose="photo" value={draft.photo} onChange={media => update('photo', media)} storage={storage} onBusyChange={uploadBusy} />
-          <UploadField label="Downloadable CV" purpose="cv" value={draft.cv} onChange={media => update('cv', media)} storage={storage} onBusyChange={uploadBusy} />
+          <UploadField label="Profile photograph" purpose="photo" value={draft.photo} onChange={media => update('photo', media)} storage={storage} uploadLimits={uploadLimits} onBusyChange={uploadBusy} />
+          <UploadField label="Downloadable CV" purpose="cv" value={draft.cv} onChange={media => update('cv', media)} storage={storage} uploadLimits={uploadLimits} onBusyChange={uploadBusy} />
         </div>
         <div className="admin-form-section"><h3>Experience</h3><p className="admin-section-description">Include confirmed organisations, dates and responsibilities.</p>
           {draft.experience.map((item, index) => <div className="admin-repeat-item" key={index}><div className="admin-repeat-heading"><span>Experience {index + 1}</span><button type="button" className="admin-text-button admin-danger-text" onClick={() => update('experience', draft.experience.filter((_, itemIndex) => itemIndex !== index))}><X size={15} />Remove</button></div><div className="admin-form-grid"><Field label="Organisation"><input value={item.organisation} onChange={event => update('experience', draft.experience.map((entry, itemIndex) => itemIndex === index ? { ...entry, organisation: event.target.value } : entry))} maxLength={160} required /></Field><Field label="Period"><input value={item.period} onChange={event => update('experience', draft.experience.map((entry, itemIndex) => itemIndex === index ? { ...entry, period: event.target.value } : entry))} maxLength={80} placeholder="2024–2025" /></Field><div className="admin-span-full"><Field label="Description (optional)"><textarea rows={3} value={item.description} onChange={event => update('experience', draft.experience.map((entry, itemIndex) => itemIndex === index ? { ...entry, description: event.target.value } : entry))} maxLength={4000} /></Field></div></div></div>)}

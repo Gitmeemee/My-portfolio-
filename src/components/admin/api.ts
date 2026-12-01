@@ -2,6 +2,7 @@
 
 import type { AdminStatus, Media, UploadStorage } from '@/lib/types';
 import { uploadLimit, uploadLimitLabel, type UploadPurpose } from '@/lib/upload-policy';
+import { assertCloudinaryAsset, assertCloudinaryRefresh, cloudinaryChunkRanges, cloudinaryChunkSize, cloudinaryProgress, cloudinarySignatureNeedsRefresh, type CloudinaryUploadSignature } from '@/lib/cloudinary-upload';
 
 export async function adminRequest<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -24,18 +25,18 @@ export function getUploadStorage(status: AdminStatus): UploadStorage {
   return status.cloudinary ? 'cloudinary' : status.mode === 'local' ? 'local' : 'unconfigured';
 }
 
-export function validateFile(file: File, purpose: UploadPurpose, storage: UploadStorage = 'blob'): void {
+export function validateFile(file: File, purpose: UploadPurpose, storage: UploadStorage = 'blob', accountLimit?: number): void {
   const types: Record<UploadPurpose, string[]> = {
     video: ['video/mp4'], image: ['image/jpeg', 'image/png', 'image/webp'], thumbnail: ['image/jpeg', 'image/png', 'image/webp'],
     photo: ['image/jpeg', 'image/png', 'image/webp'], cv: ['application/pdf'],
   };
-  const maximum = uploadLimit(purpose, storage);
+  const maximum = uploadLimit(purpose, storage, accountLimit);
   if (!types[purpose].includes(file.type)) throw new Error(purpose === 'video' ? 'Choose an MP4 video.' : purpose === 'cv' ? 'Choose a PDF document.' : 'Choose a JPG, PNG or WebP image.');
-  if (file.size > maximum) throw new Error(`Choose a file up to ${uploadLimitLabel(purpose, storage)}.`);
+  if (file.size > maximum) throw new Error(`Choose a file up to ${uploadLimitLabel(purpose, storage, accountLimit)}.`);
   if (file.size === 0) throw new Error('This file is empty. Choose another file.');
 }
 
-function xhrUpload(url: string, data: FormData, progress: (value: number) => void, direct: boolean, signal?: AbortSignal): Promise<Record<string, unknown>> {
+function xhrUpload(url: string, data: FormData, progress: (value: number) => void, direct: boolean, signal?: AbortSignal, headers: Record<string, string> = {}): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) { reject(new DOMException('Upload cancelled.', 'AbortError')); return; }
     const xhr = new XMLHttpRequest();
@@ -43,6 +44,7 @@ function xhrUpload(url: string, data: FormData, progress: (value: number) => voi
     const cleanup = () => signal?.removeEventListener('abort', abort);
     signal?.addEventListener('abort', abort, { once: true });
     xhr.open('POST', url);
+    Object.entries(headers).forEach(([key, value]) => xhr.setRequestHeader(key, value));
     xhr.withCredentials = !direct;
     xhr.timeout = 15 * 60 * 1000;
     xhr.upload.onprogress = event => { if (event.lengthComputable) progress(Math.round(event.loaded / event.total * 100)); };
@@ -62,8 +64,8 @@ function xhrUpload(url: string, data: FormData, progress: (value: number) => voi
   });
 }
 
-export async function uploadFile(file: File, purpose: UploadPurpose, storage: UploadStorage, progress: (value: number) => void, signal?: AbortSignal): Promise<Media> {
-  validateFile(file, purpose, storage);
+export async function uploadFile(file: File, purpose: UploadPurpose, storage: UploadStorage, progress: (value: number) => void, signal?: AbortSignal, accountLimit?: number): Promise<Media> {
+  validateFile(file, purpose, storage, accountLimit);
   if (signal?.aborted) throw new DOMException('Upload cancelled.', 'AbortError');
   if (storage === 'unconfigured') throw new Error('File uploads are not connected yet. Complete the storage setup or use a YouTube or Vimeo link.');
   if (storage === 'blob') {
@@ -95,14 +97,48 @@ export async function uploadFile(file: File, purpose: UploadPurpose, storage: Up
     return result.media as Media;
   }
   if (storage !== 'cloudinary') throw new Error('File uploads are not connected yet. Complete the storage setup before adding files.');
-  const signature = await adminRequest<{ url: string; params: Record<string, string | number | boolean>; resourceType: string; maxBytes: number }>('/api/admin/upload/sign', {
-    method: 'POST', body: JSON.stringify({ purpose, filename: file.name, size: file.size, mime: file.type }), signal,
+  const uploadDetails = { purpose, filename: file.name, size: file.size, mime: file.type };
+  let signature = await adminRequest<CloudinaryUploadSignature>('/api/admin/upload/sign', {
+    method: 'POST', body: JSON.stringify(uploadDetails), signal,
   });
-  if (file.size > signature.maxBytes) throw new Error(`The upload limit is ${Math.floor(signature.maxBytes / 1024 / 1024)} MB.`);
-  const data = new FormData();
-  Object.entries(signature.params).forEach(([key, value]) => data.set(key, String(value)));
-  data.set('file', file);
-  const result = await xhrUpload(signature.url, data, progress, true, signal);
-  const completed = await adminRequest<{ media: Media }>('/api/admin/upload/complete', { method: 'POST', body: JSON.stringify({ purpose, result }), signal });
+  const originalSignature = signature;
+  let signedAt = Date.now();
+  if (!Number.isSafeInteger(signature.maxBytes) || signature.maxBytes <= 0) throw new Error('The Cloudinary account upload limit could not be confirmed. Please try again.');
+  if (file.size > signature.maxBytes) throw new Error(`Your Cloudinary account currently accepts ${purpose === 'video' ? 'videos' : 'files'} up to ${Math.floor(signature.maxBytes / 1024 / 1024)} MB. Choose a smaller file. Chunked uploads do not increase the account limit.`);
+  if (signal?.aborted) throw new DOMException('Upload cancelled.', 'AbortError');
+  let result: Record<string, unknown>;
+  if (purpose === 'video') {
+    const chunkSize = cloudinaryChunkSize(signature.chunkSize);
+    const uploadId = signature.uploadId || crypto.randomUUID();
+    result = {};
+    for (const chunk of cloudinaryChunkRanges(file.size, chunkSize)) {
+      if (signal?.aborted) throw new DOMException('Upload cancelled.', 'AbortError');
+      if (cloudinarySignatureNeedsRefresh(signature, signedAt)) {
+        const refreshed = await adminRequest<CloudinaryUploadSignature>('/api/admin/upload/sign', {
+          method: 'POST', body: JSON.stringify({ ...uploadDetails, uploadId: originalSignature.uploadId }), signal,
+        });
+        assertCloudinaryRefresh(originalSignature, refreshed);
+        if (typeof refreshed.expiresAt === 'number' && (!Number.isFinite(refreshed.expiresAt) || refreshed.expiresAt <= Date.now())) throw new Error('Cloudinary could not refresh the upload signature. Please try again.');
+        signature = refreshed; signedAt = Date.now();
+      }
+      const data = new FormData();
+      Object.entries(signature.params).forEach(([key, value]) => data.set(key, String(value)));
+      data.set('file', file.slice(chunk.start, chunk.end, file.type), file.name);
+      result = await xhrUpload(signature.url, data, value => progress(cloudinaryProgress(chunk.start, chunk.end, file.size, value)), true, signal, {
+        'X-Unique-Upload-Id': uploadId, 'Content-Range': chunk.header,
+      });
+      if (chunk.end < file.size && result.done !== false) throw new Error('Cloudinary did not acknowledge the video chunk. Please try again.');
+    }
+    assertCloudinaryAsset(result, signature.params.public_id, signature.resourceType, true);
+  } else {
+    const data = new FormData();
+    Object.entries(signature.params).forEach(([key, value]) => data.set(key, String(value)));
+    data.set('file', file);
+    result = await xhrUpload(signature.url, data, progress, true, signal);
+    assertCloudinaryAsset(result, signature.params.public_id, signature.resourceType, false);
+  }
+  if (signal?.aborted) throw new DOMException('Upload cancelled.', 'AbortError');
+  const completed = await adminRequest<{ media: Media }>('/api/admin/upload/complete', { method: 'POST', body: JSON.stringify({ purpose, result, ...(originalSignature.uploadId ? { uploadId: originalSignature.uploadId } : {}) }), signal });
+  if (!completed.media || typeof completed.media !== 'object') throw new Error('The file was uploaded, but its details could not be confirmed. Please try again.');
   return completed.media;
 }

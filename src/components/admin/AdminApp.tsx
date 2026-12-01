@@ -9,6 +9,7 @@ import { adminRequest, getUploadStorage } from './api';
 import { Field } from './Fields';
 import ProfileEditor from './ProfileEditor';
 import ProjectEditor from './ProjectEditor';
+import ProjectPreview from './ProjectPreview';
 import SiteContentEditor from './SiteContentEditor';
 import type { UserCredential } from 'firebase/auth';
 
@@ -100,6 +101,7 @@ export default function AdminApp() {
   const [data, setData] = useState<PortfolioData | null>(null);
   const [tab, setTab] = useState<Tab>('overview');
   const [editor, setEditor] = useState<Project | null>(null);
+  const [preview, setPreview] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -214,19 +216,20 @@ export default function AdminApp() {
           <section className="admin-panel admin-access-summary"><LockKeyhole size={22} /><div><h2>Your work. Your control.</h2><p>Visitors can view published images and play your videos. Your drafts and editing tools stay inside this private dashboard.</p></div></section>
         </>}
 
-        {tab === 'projects' && (editor ? <ProjectEditor key={editor.id} project={editor} isNew={!data.projects.some(project => project.id === editor.id)} storage={storage} onSave={saveProject} onCancel={() => setEditor(null)} /> : <section className="admin-panel admin-project-panel">
+        {tab === 'projects' && (editor ? <ProjectEditor key={editor.id} project={editor} isNew={!data.projects.some(project => project.id === editor.id)} storage={storage} uploadLimits={status.uploadLimits} onSave={saveProject} onCancel={() => setEditor(null)} /> : <section className="admin-panel admin-project-panel">
           <div className="admin-project-toolbar"><div className="admin-filter-tabs" role="group" aria-label="Filter projects">{(['all', 'published', 'draft'] as const).map(value => <button type="button" key={value} className={filter === value ? 'is-active' : ''} aria-pressed={filter === value} onClick={() => setFilter(value)}>{value === 'all' ? 'All projects' : value === 'draft' ? 'Drafts' : 'Published'}</button>)}</div><p className="admin-hint">Use Move up and Move down to set the display order.</p></div>
           {filtered.length ? <div className="admin-project-list">{filtered.map(project => { const index = projects.findIndex(item => item.id === project.id); const cover = project.thumbnail || project.image; return <article className="admin-project-row" key={project.id}>
-            <div className="admin-project-image">{cover ? <img src={cover.url} alt="" /> : <Film size={28} />}</div>
+            <button type="button" className="admin-project-image admin-project-preview-trigger" onClick={() => setPreview(project)} disabled={!project.video && !project.image} aria-label={`Preview ${project.title}`}>{cover ? <img src={cover.url} alt="" /> : <Film size={28} />}</button>
             <div className="admin-project-information"><div className="admin-project-badges"><span className={`admin-badge ${project.published ? 'admin-badge-published' : ''}`}>{project.published ? 'Published' : 'Draft'}</span>{project.featured && <span className="admin-badge">Featured</span>}{data.profile.showreelProjectId === project.id && <span className="admin-badge">Showreel</span>}</div><h2>{project.title}</h2><p>{project.category}{project.date ? ` · ${formatDate(project.date)}` : ''}</p>{!project.video && !project.image && <span className="admin-hint">A video or image has not been added yet.</span>}</div>
-            <div className="admin-project-controls"><div><button type="button" className="admin-button admin-button-secondary" onClick={() => { setEditor(project); setError(''); }}>Edit project</button><button type="button" className="admin-text-button" onClick={() => void changePublished(project)} disabled={busy}>{project.published ? 'Unpublish' : 'Publish'}</button></div><div className="admin-project-secondary-controls"><button type="button" onClick={() => void moveProject(project.id, -1)} disabled={busy || index === 0}>Move up</button><button type="button" onClick={() => void moveProject(project.id, 1)} disabled={busy || index === projects.length - 1}>Move down</button><button type="button" className="admin-danger-text" onClick={() => void deleteProject(project)} disabled={busy}>Delete</button></div></div>
+            <div className="admin-project-controls"><div><button type="button" className="admin-button admin-button-secondary" onClick={() => { setEditor(project); setError(''); }}>Edit project</button><button type="button" className="admin-text-button" onClick={() => setPreview(project)} disabled={!project.video && !project.image}>Preview work</button><button type="button" className="admin-text-button" onClick={() => void changePublished(project)} disabled={busy}>{project.published ? 'Unpublish' : 'Publish'}</button></div><div className="admin-project-secondary-controls"><button type="button" onClick={() => void moveProject(project.id, -1)} disabled={busy || index === 0}>Move up</button><button type="button" onClick={() => void moveProject(project.id, 1)} disabled={busy || index === projects.length - 1}>Move down</button><button type="button" className="admin-danger-text" onClick={() => void deleteProject(project)} disabled={busy}>Delete</button></div></div>
           </article>; })}</div> : <div className="admin-empty admin-empty-large"><Film size={30} /><h2>{filter === 'all' ? 'Your next project starts here.' : `No ${filter === 'draft' ? 'draft' : 'published'} projects.`}</h2><p>{filter === 'all' ? 'Upload a video or image and add the story behind your work.' : 'Choose another filter or add a new project.'}</p><button className="admin-button admin-button-primary" type="button" onClick={newProject}><Plus size={17} />Add project</button></div>}
         </section>)}
 
-        {tab === 'profile' && <ProfileEditor profile={data.profile} projects={projects} storage={storage} onSave={saveProfile} />}
+        {tab === 'profile' && <ProfileEditor profile={data.profile} projects={projects} storage={storage} uploadLimits={status.uploadLimits} onSave={saveProfile} />}
         {tab === 'site' && <SiteContentEditor value={getSiteContent(data.profile)} onSave={next => saveProfile({ ...data.profile, siteContent: next }, 'Your website text has been updated.')} />}
       </main>
       <footer className="admin-dashboard-footer"><span>Utibe Paul · Private workspace</span><Link href="/contact" target="_blank">View contact page</Link></footer>
     </div>
+    {preview && <ProjectPreview key={preview.id} project={preview} onClose={() => setPreview(null)}/>}
   </div>;
 }

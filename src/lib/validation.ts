@@ -2,16 +2,18 @@ import { z } from 'zod';
 import { categories } from './types';
 import { siteContentSchema } from './site-content-schema';
 import { parseBlobPath } from './blob-validation';
+import { parseCloudinaryPublicId } from './cloudinary-validation';
 const text = (max: number) => z.string().trim().max(max);
 const webUrl = z.string().url().max(2000).refine(value => new URL(value).protocol === 'https:', 'Use a secure HTTPS link.');
 export const mediaSchema = z.object({
   kind: z.enum(['upload', 'youtube', 'vimeo']), url: z.string().max(2000),
   publicId: z.string().max(300).optional(), resourceType: z.enum(['video','image','raw']).optional(),
-  format: text(20).optional(), deliveryType: z.literal('authenticated').optional(), storageProvider: z.literal('blob').optional()
+  format: text(20).optional(), deliveryType: z.literal('authenticated').optional(), storageProvider: z.enum(['blob', 'cloudinary']).optional()
 }).strict().superRefine((m, ctx) => {
   if (m.kind === 'upload') {
     if (!m.publicId) ctx.addIssue({ code: 'custom', message: 'Upload a file first.' });
     if (m.storageProvider === 'blob') { try { parseBlobPath(m.publicId); } catch { ctx.addIssue({ code: 'custom', message: 'The upload destination is invalid.' }); } }
+    if (m.storageProvider === 'cloudinary') { try { parseCloudinaryPublicId(m.publicId); } catch { ctx.addIssue({ code: 'custom', message: 'The upload destination is invalid.' }); } }
     return;
   }
   if (m.storageProvider) ctx.addIssue({ code: 'custom', message: 'Only uploaded files can use private storage.' });
