@@ -7,7 +7,7 @@ const MB = 1024 * 1024;
 const publicId = 'utibe-portfolio/video/test-video';
 type SentChunk = { headers: Record<string, string>; data: FormData; size: number };
 
-function mockProvider(t: TestContext, options: { size: number; chunkSize?: number; maxBytes?: number; finalDone?: boolean; abort?: () => void; uploadId?: string; expiresAt?: number; afterChunk?: (index: number) => void }) {
+function mockProvider(t: TestContext, options: { size: number; chunkSize?: number; maxBytes?: number; finalDone?: boolean | 'omit'; abort?: () => void; uploadId?: string; expiresAt?: number; afterChunk?: (index: number) => void }) {
   const originalFetch = globalThis.fetch;
   const originalXHR = globalThis.XMLHttpRequest;
   const chunks: SentChunk[] = [];
@@ -33,11 +33,13 @@ function mockProvider(t: TestContext, options: { size: number; chunkSize?: numbe
       queueMicrotask(() => {
         if (this.aborted) return;
         this.upload.onprogress?.({ lengthComputable: true, loaded: 100, total: 100 } as ProgressEvent);
-        const end = Number(this.headers['Content-Range'].split('-')[1].split('/')[0]) + 1;
+        const range = this.headers['Content-Range'];
+        const end = range ? Number(range.split('-')[1].split('/')[0]) + 1 : part.size;
         const final = end === options.size;
+        const completionFlag = options.finalDone === 'omit' ? {} : options.finalDone !== undefined ? { done: options.finalDone } : range ? { done: true } : {};
         this.status = 200;
         this.responseText = JSON.stringify(final ? {
-          done: options.finalDone ?? true, public_id: publicId, signature: 'asset-signature', version: 123,
+          ...completionFlag, public_id: publicId, signature: 'asset-signature', version: 123,
           resource_type: 'video', bytes: options.size,
         } : { done: false });
         active--; options.afterChunk?.(chunks.length); this.onload?.();
@@ -87,6 +89,27 @@ test('browser sends sequential chunks with one upload ID and unchanged signed pa
   assert.ok(progress.every((value, index) => index === 0 || value >= progress[index - 1]));
 });
 
+for (const [label, size] of [['below', 15_051_722], ['exactly at', DEFAULT_CLOUDINARY_CHUNK_SIZE]] as const) {
+  test(`video ${label} the chunk size completes with a regular response that omits done`, async t => {
+    const uploadId = 'a408e843-2972-4ac6-8330-b1c45adc9cd5';
+    const provider = mockProvider(t, { size, uploadId });
+    const file = new File([new Uint8Array(size)], 'film.mp4', { type: 'video/mp4' });
+    const media = await uploadFile(file, 'video', 'cloudinary', () => undefined);
+    assert.equal(media.url, '/api/media/verified-video');
+    assert.equal(provider.chunks.length, 1);
+    assert.equal(provider.chunks[0].size, size);
+    assert.deepEqual(provider.chunks[0].headers, {});
+    for (const [key, value] of Object.entries(provider.params)) assert.equal(provider.chunks[0].data.get(key), String(value));
+    assert.equal(provider.completed(), 1);
+    assert.equal(provider.completionBodies[0].uploadId, uploadId);
+    const result = provider.completionBodies[0].result as Record<string, unknown>;
+    assert.equal(Object.hasOwn(result, 'done'), false);
+    assert.equal(result.public_id, publicId);
+    assert.equal(result.signature, 'asset-signature');
+    assert.equal(result.bytes, size);
+  });
+}
+
 test('Cloudinary account cap rejects before sending chunks', async t => {
   const size = 2 * MB;
   const provider = mockProvider(t, { size, maxBytes: MB });
@@ -104,13 +127,16 @@ test('cancelling an active chunk prevents later chunks and completion', async t 
   assert.equal(provider.completed(), 0);
 });
 
-test('partial final response is never registered as a finished asset', async t => {
-  const size = MB;
-  const provider = mockProvider(t, { size, finalDone: false });
-  await assert.rejects(uploadFile(new File([new Uint8Array(size)], 'film.mp4', { type: 'video/mp4' }), 'video', 'cloudinary', () => undefined), /complete video upload/);
-  assert.equal(provider.completed(), 0);
-  assert.throws(() => assertCloudinaryAsset({ done: true, public_id: publicId }, publicId, 'video', true), /asset could not be confirmed/);
-});
+for (const finalDone of [false, 'omit'] as const) {
+  test(`chunked final response with done ${finalDone} is never registered as a finished asset`, async t => {
+    const size = 7 * MB;
+    const provider = mockProvider(t, { size, chunkSize: 6 * MB, finalDone });
+    await assert.rejects(uploadFile(new File([new Uint8Array(size)], 'film.mp4', { type: 'video/mp4' }), 'video', 'cloudinary', () => undefined), /complete video upload/);
+    assert.equal(provider.chunks.length, 2);
+    assert.equal(provider.completed(), 0);
+    assert.throws(() => assertCloudinaryAsset({ done: true, public_id: publicId }, publicId, 'video', true), /asset could not be confirmed/);
+  });
+}
 
 test('signature refresh keeps the same upload, asset and Content-Range sequence', async t => {
   const originalNow = Date.now;

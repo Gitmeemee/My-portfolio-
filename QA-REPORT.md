@@ -1,5 +1,12 @@
 # Verification record
 
+## Small-video completion correction — 1 December 2026
+
+- The owner reported **Cloudinary has not confirmed the complete video upload**. Read-only checks found the selected `1472593.mp4` file was **15,051,722 bytes**, present in authenticated Cloudinary storage with its exact expected size, but not registered in the portfolio. Three existing attempts had this state. The earlier 42,376,475-byte replacement was registered successfully. No asset was changed or deleted during diagnosis.
+- The client sent every video through the chunked path and required `done: true`, including files fitting within one chunk. Videos up to the configured chunk size now use a regular signed upload and validate its full asset response without requiring a chunk-only completion flag. Larger videos retain sequential chunks and the strict final `done: true` guard. Both paths still require owner-only server completion, response signature validation and an exact authenticated-asset check against the reserved upload intent.
+- All **58 unit tests and TypeScript validation passed**, including regressions for the observed 15,051,722-byte file size, the exact 20 MB boundary and rejection of incomplete chunked responses. These use mocked provider responses; no new cloud test file was uploaded. No local build was run. Deployment results are recorded after release verification.
+- The selected file has not been attached to a project automatically: diagnosis does not identify the owner's unsaved project selection. Existing uploaded assets and project content are preserved. The owner must reload the updated dashboard, select the file again and save the intended project. A real upload through this corrected path remains to be confirmed.
+
 ## Published Cloudinary and project-preview update — 1 December 2026
 
 - All **55 unit tests** and TypeScript validation passed for the integrated update. Vercel's production cloud build also passed in **41 seconds**. The new tests use metadata and pure upload helpers; no Cloudinary media upload, migration or playback test was performed during release validation. The owner's subsequent real upload is recorded separately below. No local production build was run for this update.

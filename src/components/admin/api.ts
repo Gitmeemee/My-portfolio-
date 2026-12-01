@@ -107,8 +107,8 @@ export async function uploadFile(file: File, purpose: UploadPurpose, storage: Up
   if (file.size > signature.maxBytes) throw new Error(`Your Cloudinary account currently accepts ${purpose === 'video' ? 'videos' : 'files'} up to ${Math.floor(signature.maxBytes / 1024 / 1024)} MB. Choose a smaller file. Chunked uploads do not increase the account limit.`);
   if (signal?.aborted) throw new DOMException('Upload cancelled.', 'AbortError');
   let result: Record<string, unknown>;
-  if (purpose === 'video') {
-    const chunkSize = cloudinaryChunkSize(signature.chunkSize);
+  const chunkSize = purpose === 'video' ? cloudinaryChunkSize(signature.chunkSize) : 0;
+  if (purpose === 'video' && file.size > chunkSize) {
     const uploadId = signature.uploadId || crypto.randomUUID();
     result = {};
     for (const chunk of cloudinaryChunkRanges(file.size, chunkSize)) {
@@ -131,6 +131,7 @@ export async function uploadFile(file: File, purpose: UploadPurpose, storage: Up
     }
     assertCloudinaryAsset(result, signature.params.public_id, signature.resourceType, true);
   } else {
+    // A one-request video uses Cloudinary's regular upload response, without a chunk completion flag.
     const data = new FormData();
     Object.entries(signature.params).forEach(([key, value]) => data.set(key, String(value)));
     data.set('file', file);
