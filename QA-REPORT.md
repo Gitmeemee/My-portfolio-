@@ -1,22 +1,27 @@
 # Verification record
 
-## Cloudinary and project-preview update — 1 December 2026, not deployed
+## Published Cloudinary and project-preview update — 1 December 2026
 
-- All **55 unit tests** and TypeScript validation passed for the integrated update. The new tests use metadata and pure upload helpers; no Cloudinary account, upload, migration or playback test was performed. No local production build was run for this update.
+- All **55 unit tests** and TypeScript validation passed for the integrated update. Vercel's production cloud build also passed in **41 seconds**. The new tests use metadata and pure upload helpers; no Cloudinary media upload, migration or playback test was performed. No local production build was run for this update. Account API checks are recorded separately below.
 - Source now supports signed, direct browser video uploads in 20 MB chunks, progress and cancellation, final-response validation and signature refresh for the same reserved destination. The server persists four-hour upload intents, verifies completion against the actual authenticated Cloudinary asset and rejects mismatched metadata.
 - Account limits are read through Cloudinary's Admin API, cached for five minutes and capped at the application's 500 MB video ceiling. A missing or failed limit lookup falls back to 100 MB for video; images and PDFs remain at most 10 MB. A 500 MB upload is supported only when the connected account allows it. Chunking does not bypass Cloudinary's Free-plan 100 MB cap. No paid plan or paid feature was enabled.
-- The admin project cover and **Preview work** control now open a saved-media preview with video controls, retry/error states, an original-file link and draft/public status. Opening a preview does not publish work. These are implemented source changes; the updated preview has not been verified in a deployed browser.
+- The release adds a saved-media preview from the admin project cover and **Preview work**, with video controls, retry/error states, an original-file link and draft/public status. Opening a preview does not publish work. The updated preview has not been verified in a deployed browser.
 - The media route now handles missing Cloudinary configuration, fetch failures and invalid/unsatisfiable ranges explicitly. The public uploaded-video player provides an unavailable/retry state. Source and unit checks do not establish successful real Cloudinary delivery or seeking.
-- **Cloudinary is not connected, and this update has not been deployed.** The existing account still requires successful owner sign-in and secure credential setup in the ignored local settings and Vercel production secrets. No credentials are recorded here.
+- The owner successfully signed in to the existing Cloudinary account. With explicit approval, its existing key was saved securely in ignored local settings and Vercel production settings, preserving Firebase and Blob configuration. No new key or paid plan was created, and no GitHub OAuth email grant was used. No credentials are recorded here.
+- Read-only Cloudinary API ping and usage checks succeeded. The account reports **Free**, with `video_max_size_bytes: 104857600` and image/raw limits of `10485760` bytes. Its actual current video cap is **100 MB**. The dynamic application ceiling of 500 MB does not increase this account allowance.
+- Vercel production candidate **`dpl_GscC4kSVk7zPVehsfhfQjnuNSYB3`**, built from source **`a44344b`** (implementation commit `1d407b5`), reached **READY**. Its **10 staged HTTP checks passed**, and this exact deployment was promoted successfully to **https://utibepaul.vercel.app**.
+- The public alias passed **14 HTTP checks without authentication or a deployment-protection bypass**: six HTML pages returned 200; the public API returned 200 with all eight published projects; admin status reported Firebase configured and Cloudinary selected; anonymous and forged-session admin-data requests returned 401; all four anonymous mutation/signing/completion requests returned 401, including the new Cloudinary sign and completion endpoints.
+- The final owner-preview browser check was blocked by automatic review reporting a **usage limit before `/admin` was opened**. This was a tooling limit, not an unsafe-action determination or an observed application failure. The deployed preview modal, uploader appearance and playback were not visually observed after deployment.
+- Real Cloudinary upload, playback, seeking, draft access, publication and unpublication remain **unverified**. No temporary cloud media was created, uploaded, migrated or deleted, and no paid plan was enabled.
 
 ### Existing production videos: read-only diagnosis
 
 - The portfolio contains **eight published projects** and **nine registered video uploads**. These records were preserved; no project content, stored original or publication setting was changed during diagnosis.
 - Vercel's store metadata reports a private Blob store with **BillingStateInactive**, nine blobs and approximately **1.03 GB** stored. An authenticated SDK request for the first 64 bytes returned HTTP 403, while the public media endpoint returned HTTP 502. This establishes a current storage-access failure; the earlier successful configuration and page checks did not test this condition.
-- The existing admin project-list thumbnail was a noninteractive element, separately explaining why selecting it did not open a preview. The pending update adds the preview controls described above.
-- The owner's original videos are on their phone, not available as laptop files. Migration from the inactive store cannot proceed while Blob reads are denied. After Cloudinary connection and deployment, the owner must upload the phone originals and replace the media on the existing projects. No transfer, deletion or restoration of Blob bytes has been performed.
+- The earlier admin project-list thumbnail was a noninteractive element, separately explaining why selecting it did not open a preview. The published update adds the preview controls described above; their deployed interaction remains unverified.
+- The owner's original videos are on their phone, not available as laptop files. Migration from the inactive store cannot proceed while Blob reads are denied. The owner must upload phone originals within the connected 100 MB video limit and replace the media on the existing projects. No transfer, deletion or restoration of Blob bytes has been performed; the existing blocked Blob references remain.
 
-The sections below are historical checks of earlier releases. Their passing HTTP/configuration results are not evidence that current media playback works or that the pending Cloudinary update is live.
+The sections below are historical checks of earlier releases. Their passing HTTP/configuration results are not evidence that current media playback works; the Cloudinary release's actual checks and remaining limits are recorded above.
 
 ## 500 MB video upload update — 30 November 2026
 
@@ -25,7 +30,7 @@ The sections below are historical checks of earlier releases. Their passing HTTP
 - Private Blob videos now accept up to 500 × 1024 × 1024 bytes per file. Browser validation, server upload intents, signed upload constraints and completion validation use the same shared policy. The editor displays **500 MB** and explains that the total storage allowance is separate.
 - All 41 unit checks and TypeScript validation passed. The added boundary check uses file metadata only: a video above the old 100 MB cap and a video exactly at 500 MB are accepted, while one byte over 500 MB is rejected by browser, intent and completion validation. No large test file was allocated or uploaded.
 - Direct multipart uploads remain enabled. Video upload intents and their scoped credentials share a four-hour expiry, allowing slower connections to complete. Other upload types retain their one-hour expiry and 10 MB limits.
-- At this release, local and Cloudinary single-request uploaders retained 100 MB video caps, enforced in browser and server. This release selected private Blob storage; the pending Cloudinary update above replaces the single-request video flow.
+- At this release, local and Cloudinary single-request uploaders retained 100 MB video caps, enforced in browser and server. This release selected private Blob storage; the Cloudinary release above replaces the single-request video flow.
 - Vercel Hobby's shared storage/transfer allowances remain unchanged. No paid plan or account setting was changed. Real production upload and playback of a 500 MB video remain unverified.
 
 ## Published release — 30 November 2026
@@ -70,10 +75,11 @@ These checks used an isolated local workspace before the newer image/site-text/B
 
 ## Remaining owner verification
 
-- Complete sign-in to the existing Cloudinary account, save its credentials securely, read its actual file-size allowance and deploy the prepared update.
+- Deployment, promotion, public-alias HTTP checks, account connection and the Free plan's actual 100 MB video allowance are verified. Complete the owner browser and real media checks below.
 - Open the deployed preview from the admin cover and **Preview work** button; verify keyboard dismissal, focus return, retry states and phone layout.
 - Upload an original from the owner's phone to Cloudinary, replace the video on an existing project and verify draft privacy, publication, playback, seek ranges and unpublication from a signed-out browser.
 - Check the updated mobile editor, profile/site-text corrections, portrait and PDF CV upload.
+- Confirm Cloudinary's Free-account PDF/archive delivery setting before claiming working CV delivery; no PDF delivery test has passed.
 - Optional Resend sender configuration, or continued use of the tested email-app fallback.
 - Confirm the existing project metadata and order remain intact after replacing the blocked media references. A fresh seed's two draft names do not describe the current production catalogue.
 

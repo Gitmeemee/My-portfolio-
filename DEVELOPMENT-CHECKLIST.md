@@ -2,9 +2,9 @@
 
 Use this checklist to record observed results. Unticked items are pending verification; the presence of source code does not establish a passing check.
 
-The Cloudinary and project-preview update is implemented locally and has not been connected or deployed. All 55 unit tests and TypeScript validation passed; real Cloudinary upload and playback remain pending. The existing public portfolio is `https://utibepaul.vercel.app`. Its eight published projects and nine registered video uploads are preserved, but the private Blob store is inactive and media reads fail. The owner needs to re-upload phone originals after Cloudinary connection. Historical deployment and local-workflow checks below do not establish that this update is live or that current playback works.
+The Cloudinary update is published at `https://utibepaul.vercel.app`. Source `a44344b` reached READY as `dpl_GscC4kSVk7zPVehsfhfQjnuNSYB3`, passed 10 staged checks, was promoted and passed 14 public-alias checks without authentication or a protection bypass. All 55 unit tests, TypeScript validation and the 41-second cloud build passed. The connected Free account permits 100 MB videos and 10 MB images/raw files; the application's 500 MB ceiling does not increase these account limits. Real Cloudinary upload and playback remain unverified. Eight published projects and nine registered video uploads are preserved, but the private Blob store is inactive and its media remains unreadable. The owner needs to replace those media references using phone originals. The final owner browser check could not open `/admin` because automatic review reported a usage limit; the deployed preview UI was not observed.
 
-## Pending Cloudinary release
+## Published Cloudinary release
 
 - [x] Implement signed browser video chunks, progress/cancellation and same-destination signature refresh.
 - [x] Implement stored upload intents and exact completion verification against authenticated Cloudinary metadata.
@@ -12,12 +12,13 @@ The Cloudinary and project-preview update is implemented locally and has not bee
 - [x] Implement clickable project covers, **Preview work**, draft status and retry/error controls without publishing content.
 - [x] Run all 55 unit tests and TypeScript validation successfully; the new checks are metadata/helper tests without cloud writes.
 - [x] Diagnose current failure through read-only checks: Blob `BillingStateInactive`, nine blobs, approximately 1.03 GB; private read HTTP 403 and public media HTTP 502.
-- [ ] Complete owner sign-in to the existing Cloudinary account and save credentials securely in ignored local settings and Vercel production secrets.
-- [ ] Confirm the connected account's actual limits; do not assume 500 MB is available or enable a paid plan.
-- [ ] Deploy the prepared update and verify its public alias and owner-only endpoint guards.
+- [x] Complete owner sign-in to the existing Cloudinary account and save its existing credentials securely in ignored local settings and Vercel production settings; preserve Firebase and Blob settings.
+- [x] Verify API ping and usage read-only: Free plan, video 104857600 bytes, image/raw 10485760 bytes. No new key, paid plan or GitHub OAuth email grant was used.
+- [x] Deploy the exact candidate successfully, pass 10 staged HTTP checks and promote it to the public alias.
+- [x] Pass 14 unauthenticated public-alias checks: six HTML pages/public API 200, eight projects preserved, Firebase configured/Cloudinary selected, anonymous+forged data 401 and four anonymous mutation/signing/completion requests 401.
 - [ ] Verify the new preview controls, cancellation/retry behavior and keyboard/phone layout in the deployed browser.
 - [ ] Upload a phone original, replace an existing project's blocked video and verify playback/seeking and signed-out publication/unpublication.
-- [ ] Verify a real Cloudinary draft remains private, then test image and PDF delivery.
+- [ ] Verify a real Cloudinary draft remains private, then test image and PDF delivery; confirm the Free-account PDF/archive delivery setting if needed.
 - [ ] Confirm existing project descriptions, order and publication settings remain intact. No Blob migration or deletion has been performed.
 
 ## Build and configuration
@@ -25,7 +26,7 @@ The Cloudinary and project-preview update is implemented locally and has not bee
 - [x] Install dependencies successfully and retain the lockfile.
 - [x] Run `npm run typecheck` without errors.
 - [x] Run `npm test` and resolve any failures (55 passed, including Cloudinary validation and chunk helper checks).
-- [x] Build the earlier released admin version successfully (owner-run build, Next.js 16.4.6); this predates the pending Cloudinary update.
+- [x] Build the earlier released admin version successfully (owner-run build, Next.js 16.4.6); the current Cloudinary release passed Vercel's cloud build without a new local build.
 - [x] Run `npm run check:config -- --production` for the intended settings.
 - [x] Verify `.env.local`, service credentials and `.local/` are excluded from source control (archive is built from tracked files).
 
@@ -44,7 +45,7 @@ The Cloudinary and project-preview update is implemented locally and has not bee
 
 ## Owner workflow — earlier isolated local baseline
 
-Checked interaction and upload items in this section refer to the isolated local QA described in `QA-REPORT.md`. They do not establish the pending Cloudinary flow. Production records now contain the owner's work, but its current Blob media cannot be read.
+Checked interaction and upload items in this section refer to the isolated local QA described in `QA-REPORT.md`. They do not establish the current Cloudinary flow. Production records contain the owner's work, but its existing Blob media cannot be read.
 
 - [x] Enable explicit local mode and create the initial owner password with no default credentials (isolated QA account).
 - [x] Confirm later local sign-ins require the chosen password.
@@ -86,7 +87,8 @@ Checked interaction and upload items in this section refer to the isolated local
 - [x] Confirm the owner's existing authenticated session opens the updated live workspace and displays its 500 MB video limit.
 - [x] Set the limited server identity's credentials securely.
 - [x] Connect private Vercel Blob storage and read store metadata; the store currently reports an inactive billing state and private media reads fail.
-- [ ] Connect the existing Cloudinary account and verify real authenticated upload/delivery.
+- [x] Connect the existing Cloudinary account and verify API authentication and account limits read-only.
+- [ ] Verify real authenticated Cloudinary upload/delivery on the published release.
 - [ ] Verify real private video, image and PDF upload/delivery after deployment.
 - [ ] Review storage, delivery and hosting allowances before enabling any paid services.
 - [ ] Verify a real production upload, playback, publication and unpublication.
@@ -100,7 +102,7 @@ Checked interaction and upload items in this section refer to the isolated local
 - [ ] Optional: connect a Git repository for automatic deployments (this release used Vercel CLI).
 - [x] Set production environment variables and the final `NEXT_PUBLIC_SITE_URL`.
 - [x] Add the final domain to Firebase Authentication’s authorised domains.
-- [x] Deploy the earlier production candidate successfully and pass its 12 HTTP checks; this predates the pending Cloudinary update.
+- [x] Deploy the earlier production candidate successfully and pass its 12 HTTP checks; the current Cloudinary release has its own 10 staged/14 public checks recorded above.
 - [x] Promote the earlier verified deployment and pass the same 12 checks at `https://utibepaul.vercel.app` without authentication or a bypass.
 - [x] Confirm the requested `utibepaul.vercel.app` address is the public portfolio alias.
 - [x] Open the live homepage and admin sign-in UI in a signed-out in-app browser.

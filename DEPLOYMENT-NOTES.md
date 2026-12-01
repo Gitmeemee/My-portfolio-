@@ -1,20 +1,22 @@
 # Deployment and runtime notes
 
-## Prepared Cloudinary and preview update — 1 December 2026
+## Published Cloudinary and preview update — 1 December 2026
 
-This update is implemented locally and has **not been deployed**. All 55 unit tests and TypeScript validation passed. No local production build, real Cloudinary upload or cloud migration was performed for this update.
+Vercel built source `a44344b` (implementation commit `1d407b5`) in **41 seconds** as deployment **`dpl_GscC4kSVk7zPVehsfhfQjnuNSYB3`**. The candidate reached READY, passed all **10 staged HTTP checks** and was promoted successfully to **https://utibepaul.vercel.app**. All 55 unit tests and TypeScript validation passed. No local production build, real Cloudinary upload or cloud migration was performed for this update.
+
+The public alias passed **14 HTTP checks without authentication or a protection bypass**: six HTML routes and the public API returned 200; the API preserved eight published projects; admin status reported Firebase configured and Cloudinary selected; anonymous and forged-session admin-data requests returned 401; four anonymous mutation/signing/completion requests returned 401, including Cloudinary sign and completion. These checks verify availability, selected configuration and the tested access boundaries, not successful media transfer.
 
 New video uploads use signed, direct Cloudinary chunks with a reserved destination, refreshable one-hour signatures and a four-hour intent deadline. Completion verifies the actual authenticated asset before registration. The dashboard reads the account limit, capped at 500 MB per video; the fallback is 100 MB when valid account limits are unavailable. Cloudinary Free currently permits 100 MB per video, and chunking does not bypass that cap. Images and PDFs remain at most 10 MB. No paid plan is enabled.
 
-Admin project covers and **Preview work** now open a media preview without changing publication status. Retry/error handling has been added to previews and the public uploaded-video player. The guarded media route preserves range handling and keeps permanent signed delivery URLs on the server. Deployed interaction, real Cloudinary delivery and seeking remain unverified.
+The release adds admin project-cover and **Preview work** controls without changing publication status. Retry/error handling has been added to previews and the public uploaded-video player. The guarded media route preserves range handling and keeps permanent signed delivery URLs on the server. The final owner browser check was blocked by automatic review reporting a usage limit before opening `/admin`; it did not report an unsafe action or observe an application failure. The deployed preview/uploader UI, real Cloudinary delivery, seeking, draft privacy and unpublication remain unverified.
 
-The owner has an existing Cloudinary account, but its three required credentials are not yet connected. The next steps are successful account sign-in, secure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` setup in ignored local settings and Vercel production secrets, then deployment and real owner verification. Configuration presence and passing tests must not be reported as a completed connection.
+The owner signed in to the existing Cloudinary account and explicitly approved use of its existing key. `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` were saved to ignored `.env.local` and Vercel production settings, preserving Firebase and Blob settings. No new key, GitHub OAuth email grant or paid plan was used. Read-only API ping and usage succeeded: the account is **Free**, with a video maximum of **104,857,600 bytes (100 MB)** and image/raw maxima of **10,485,760 bytes (10 MB)**. The application's dynamic 500 MB ceiling does not change this account cap. Real media transfer, delivery and deployed owner interaction remain unverified.
 
 ### Current Blob access failure and preserved work
 
 Read-only diagnosis found eight published projects and nine registered video uploads. The private Blob store reports `BillingStateInactive`, nine blobs and approximately 1.03 GB stored. A private SDK read of the first 64 bytes returned HTTP 403; the public media route returned HTTP 502. Existing project metadata, publication settings and uploaded originals have been preserved. The failure is not resolved by changing the application provider alone.
 
-The original videos are on the owner's phone. Blob-to-Cloudinary migration cannot read the blocked originals, and laptop copies are not currently available. After connection and deployment, the owner needs to re-upload those phone originals and replace the video fields of the existing projects. No Blob deletion, migration, paid upgrade or successful playback recovery is claimed.
+The original videos are on the owner's phone. Blob-to-Cloudinary migration cannot read the blocked originals, and laptop copies are not currently available. The owner needs to re-upload phone originals within the connected 100 MB video limit and replace the video fields of the existing projects. Existing blocked Blob references remain. No temporary cloud media test, Blob deletion, migration, paid upgrade or successful playback recovery is claimed. PDF CV delivery also remains unverified and may require the Free-account PDF/archive delivery setting.
 
 ## Earlier 500 MB upload release — 30 November 2026
 
@@ -28,7 +30,7 @@ The public alias passed the same 12 checks without authentication or a protectio
 
 `robots.txt`, `sitemap.xml` and `opengraph-image` also returned HTTP 200. Robots and sitemap used the canonical public domain and excluded admin routes; `/admin` HTML included `noindex`. A deployment-scoped scan of the preceding 30-minute runtime log window returned zero error/fatal records and no additional result page.
 
-This was a CLI deployment. No Git repository connection or automatic Git deployment workflow was configured. The dedicated Firebase server identity, exact owner UID, deny-all browser Firestore rules and private Vercel Blob settings were configured. At that release Cloudinary was an optional provider; the prepared update makes it the requested new-upload provider once connected.
+This was a CLI deployment. No Git repository connection or automatic Git deployment workflow was configured. The dedicated Firebase server identity, exact owner UID, deny-all browser Firestore rules and private Vercel Blob settings were configured. At that release Cloudinary was an optional provider; the current published release selects the connected Cloudinary account for new uploads.
 
 At this earlier release, actual owner sign-in and the first production media upload, draft access, playback, publication and unpublication were unverified. No temporary cloud upload, content creation or deletion tests were performed. Configuration and HTTP availability checks did not establish that those full workflows had passed.
 

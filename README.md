@@ -2,11 +2,11 @@
 
 A professional blue, white and black portfolio for Utibe Paul, AI Creative Producer & Filmmaker. The public website presents published work. A separate private dashboard at `/admin` manages projects, profile information, the showreel and downloadable CV.
 
-This source uses Next.js on Vercel, Firebase Authentication, server-side Firestore access and private media storage. The new upload flow uses the owner's existing Cloudinary account when connected; existing private Vercel Blob records remain supported.
+This source uses Next.js on Vercel, Firebase Authentication, server-side Firestore access and private media storage. The owner's existing Cloudinary account is now connected for the new upload flow; existing private Vercel Blob records remain supported.
 
-The public portfolio is [utibepaul.vercel.app](https://utibepaul.vercel.app), with its owner workspace at [the private dashboard](https://utibepaul.vercel.app/admin). **The Cloudinary upload and project-preview update is implemented locally but has not been deployed or connected to Cloudinary.** All 55 unit tests and TypeScript validation passed; real Cloudinary uploading and playback remain unverified.
+The public portfolio is [utibepaul.vercel.app](https://utibepaul.vercel.app), with its owner workspace at [the private dashboard](https://utibepaul.vercel.app/admin). **The Cloudinary upload and project-preview update is deployed, and its connection and public HTTP checks passed.** All 55 unit tests, TypeScript validation and Vercel's cloud build passed. The final owner-preview browser check could not run because automatic review reported a usage limit before opening the dashboard; the deployed preview UI and real Cloudinary uploading/playback remain unverified. The connected Free account allows **100 MB per video**, not the application's maximum 500 MB ceiling.
 
-Read-only diagnosis found eight published projects and nine registered video uploads. The connected private Blob store reports an inactive billing state, nine blobs and approximately 1.03 GB stored. A private Blob read returned HTTP 403, and the public media route returned HTTP 502. Project records have been preserved. The original videos are on the owner's phone; they will need to be uploaded to Cloudinary and attached to the existing projects after the account is connected. A provider switch alone cannot transfer the currently unreadable Blob files. No paid plan has been enabled. See `QA-REPORT.md` for the evidence and remaining checks.
+Read-only diagnosis found eight published projects and nine registered video uploads. The connected private Blob store reports an inactive billing state, nine blobs and approximately 1.03 GB stored. A private Blob read returned HTTP 403, and the public media route returned HTTP 502. The deployed public API still contains the eight published projects. The original videos are on the owner's phone; they need to be uploaded to Cloudinary and attached to the existing projects. A provider switch alone cannot transfer the currently unreadable Blob files. No paid plan has been enabled. See `QA-REPORT.md` for the evidence and remaining checks.
 
 ## Run on this laptop
 
@@ -31,7 +31,7 @@ Local mode is explicitly enabled with `PORTFOLIO_LOCAL_MODE=true`. Its account, 
 The private dashboard lets the owner:
 
 - Create and edit projects, save drafts, publish or unpublish work.
-- Open **Preview work**, or select a project's cover, to preview saved media without publishing a draft (implemented in the pending update).
+- Open **Preview work**, or select a project's cover, to preview saved media without publishing a draft (included in this release; deployed interaction still needs checking).
 - Upload MP4 videos or JPG, PNG and WebP artwork as projects, plus optional covers, a profile photo and a PDF CV.
 - Use YouTube or Vimeo links instead of uploading a video.
 - Categorise projects, add descriptions and credits, choose featured work and change display order.
@@ -95,7 +95,9 @@ The configuration checker reports settings presence only. It accepts a loopback 
 
 ## Connect the existing Cloudinary account
 
-The owner has an existing Cloudinary account. Its credentials have not yet been connected. Save `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and the server-only `CLOUDINARY_API_SECRET` in the ignored local settings and Vercel production secrets, then deploy the update. Never commit these values or expose the secret through a `NEXT_PUBLIC_` variable. When configured, the dashboard selects Cloudinary for new uploads; existing Blob references retain their provider.
+The existing Cloudinary account was accessed with the owner's approval. Its existing credentials were saved to the ignored `.env.local` file and Vercel production settings, preserving Firebase and Blob configuration. No new API key was created. Read-only API ping and usage requests succeeded and reported the **Free** plan with exact limits of **104,857,600 bytes per video** and **10,485,760 bytes per image or raw file**. No paid plan was enabled. The deployed public alias reports Firebase configured and Cloudinary selected; real media uploading and delivery still need checking.
+
+The required settings are `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and the server-only `CLOUDINARY_API_SECRET`. Never commit these values or expose the secret through a `NEXT_PUBLIC_` variable. The updated dashboard selects Cloudinary for new uploads; existing Blob references retain their provider.
 
 The browser uploads videos directly to Cloudinary in 20 MB chunks, with progress and cancellation. Video bytes do not pass through Vercel's upload request body. The owner-only server reserves a destination and signs the parameters; a refresh signs that same destination and file metadata. Signatures last one hour, and the stored upload intent has a four-hour completion deadline. Only the final completed response is registered, after the server verifies the signature and the actual asset's destination, size, format, resource type and authenticated delivery mode.
 
@@ -103,7 +105,7 @@ The server reads the account's actual limits through the Cloudinary Admin API an
 
 Uploaded assets use **authenticated delivery**. The application's media route checks owner access or a published reference before streaming the file, preserves video seek ranges and keeps permanent signed Cloudinary URLs on the server. Playback can consume both Cloudinary delivery allowance and hosting bandwidth. Confirm actual upload, signed-out playback, seeking, draft privacy and unpublication after connection and deployment; the passing metadata tests do not establish these workflows.
 
-Once connected, open each existing project, replace its video by selecting the original on the owner's phone, and save the project. Existing titles, descriptions and publication settings can be retained. The blocked Blob originals have not been migrated or deleted; no recovery of their bytes is claimed.
+Open each existing project, replace its video by selecting an original within the connected account's 100 MB limit on the owner's phone, and save the project. Existing titles, descriptions and publication settings can be retained. Verify the first replacement's playback and seeking before continuing. The blocked Blob originals have not been migrated or deleted; no recovery of their bytes is claimed. PDF delivery may additionally require enabling Cloudinary's Free-account PDF/archive delivery setting; that delivery has not been verified.
 
 YouTube and Vimeo links use those platforms’ access settings. Uploading a link to a draft here does not change the video’s visibility on its original platform.
 
